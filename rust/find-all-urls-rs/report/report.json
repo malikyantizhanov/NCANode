@@ -1,0 +1,82 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-02T20:19:28Z",
+  "port": "c76c076a48bd5e5b",
+  "crate_name": "find-all-urls-rs",
+  "unit": "src/main/java/kz/ncanode/util/Util.java",
+  "language": "Java",
+  "language_id": "java",
+  "functions": [
+    "findAllUrls"
+  ],
+  "cases": 230,
+  "matched": 230,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 1.1955181147323009,
+  "bench": [
+    {
+      "fn": "findAllUrls",
+      "cases": 230,
+      "original_ns": 961.182440547682,
+      "rust_ns": 803.9881861287471,
+      "speedup": 1.1955181147323009
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": null,
+  "end_state": null,
+  "kept": [
+    {
+      "name": "sha1",
+      "file": "src/main/java/kz/ncanode/util/Util.java",
+      "line": 28,
+      "reason": "reads app state (`MessageDigest.getInstance`)"
+    },
+    {
+      "name": "bytesToHex",
+      "file": "src/main/java/kz/ncanode/util/Util.java",
+      "line": 46,
+      "reason": "not hot in the profiled run; `go` ports one function"
+    },
+    {
+      "name": "createNewUrl",
+      "file": "src/main/java/kz/ncanode/util/Util.java",
+      "line": 58,
+      "reason": "uses the class `Logger`"
+    },
+    {
+      "name": "urlMap",
+      "file": "src/main/java/kz/ncanode/util/Util.java",
+      "line": 67,
+      "reason": "uses the class `Logger`"
+    },
+    {
+      "name": "byteToASN1",
+      "file": "src/main/java/kz/ncanode/util/Util.java",
+      "line": 81,
+      "reason": "uses the class `DERObject`"
+    },
+    {
+      "name": "getDigestAlgorithmOidBYSignAlgorithmOid",
+      "file": "src/main/java/kz/ncanode/util/Util.java",
+      "line": 88,
+      "reason": "not hot in the profiled run; `go` ports one function"
+    },
+    {
+      "name": "readEntityBounded",
+      "file": "src/main/java/kz/ncanode/util/Util.java",
+      "line": 115,
+      "reason": "uses the class `HttpEntity`"
+    },
+    {
+      "name": "copyEntityBounded",
+      "file": "src/main/java/kz/ncanode/util/Util.java",
+      "line": 135,
+      "reason": "uses the class `HttpEntity`"
+    }
+  ],
+  "machine": "Apple M5 Pro, 18 cores, macOS",
+  "markdown": "/Users/malikyantizhanov/.gemini/antigravity/worktrees/NCANode/port_rust_anything/rust/find-all-urls-rs/report/REPORT.md",
+  "svg": "/Users/malikyantizhanov/.gemini/antigravity/worktrees/NCANode/port_rust_anything/rust/find-all-urls-rs/report/card.svg"
+}

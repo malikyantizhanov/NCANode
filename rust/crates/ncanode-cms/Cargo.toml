@@ -1,0 +1,15 @@
+[package]
+name = "ncanode-cms"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ncanode-types.workspace = true
+ncanode-kalkan.workspace = true
+ncanode-pki.workspace = true
+base64.workspace = true
+hex.workspace = true
+chrono.workspace = true
+der.workspace = true
+sha1.workspace = true
+sha2.workspace = true

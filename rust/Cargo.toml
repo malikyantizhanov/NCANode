@@ -1,0 +1,67 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/ncanode-types",
+    "crates/ncanode-kalkan",
+    "crates/ncanode-pki",
+    "crates/ncanode-cms",
+    "crates/ncanode-xml",
+    "crates/ncanode-jose",
+    "crates/ncanode-pdf",
+    "app",
+]
+exclude = ["find-all-urls-rs"]
+
+[workspace.package]
+version = "3.0.0"
+edition = "2024"
+
+[workspace.dependencies]
+ncanode-types = { path = "crates/ncanode-types" }
+ncanode-kalkan = { path = "crates/ncanode-kalkan" }
+ncanode-pki = { path = "crates/ncanode-pki" }
+ncanode-cms = { path = "crates/ncanode-cms" }
+ncanode-xml = { path = "crates/ncanode-xml" }
+ncanode-jose = { path = "crates/ncanode-jose" }
+ncanode-pdf = { path = "crates/ncanode-pdf" }
+
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
+base64 = "0.22"
+hex = "0.4"
+chrono = { version = "0.4", features = ["serde"] }
+sha1 = "0.10"
+sha2 = "0.10"
+md-5 = "0.10"
+streebog = "0.10"
+num-bigint = "0.4"
+num-traits = "0.2"
+num-integer = "0.1"
+rsa = { version = "0.9", features = ["sha1", "sha2"] }
+p256 = { version = "0.13", features = ["ecdsa"] }
+p384 = { version = "0.13", features = ["ecdsa"] }
+p521 = { version = "0.13", features = ["ecdsa"] }
+der = { version = "0.7", features = ["alloc", "oid", "pem"] }
+des = "0.8"
+aes = "0.8"
+cbc = { version = "0.1", features = ["alloc"] }
+hmac = "0.12"
+pbkdf2 = "0.12"
+rand = "0.8"
+uuid = { version = "1", features = ["v4"] }
+roxmltree = "0.20"
+quick-xml = "0.37"
+lopdf = "0.34"
+flate2 = "1"
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }
+tower-http = { version = "0.6", features = ["cors", "limit", "trace"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
