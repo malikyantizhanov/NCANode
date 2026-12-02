@@ -3,9 +3,17 @@ name = "ncanode-rs"
 version.workspace = true
 edition.workspace = true
 
+[lib]
+name = "ncanode_rs"
+path = "src/lib.rs"
+
 [[bin]]
 name = "ncanode-rs"
 path = "src/main.rs"
+
+[[bin]]
+name = "ncanode-bench"
+path = "src/ncanode_bench.rs"
 
 [dependencies]
 ncanode-types.workspace = true

@@ -1,11 +1,14 @@
 //! Pure-Rust NCANode HTTP server (`axum`).
 
-use axum::{Json, Router, routing::get};
-use serde_json::json;
+use ncanode_rs::{AppState, banner, build_router};
+use ncanode_types::NcanodeConfig;
 use std::net::SocketAddr;
+use std::sync::Arc;
 
 #[tokio::main]
 async fn main() {
+    println!("{}", banner());
+
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
@@ -13,17 +16,15 @@ async fn main() {
         )
         .init();
 
-    let port: u16 = std::env::var("NCANODE_PORT")
-        .or_else(|_| std::env::var("PORT"))
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(14579);
-
-    let app = Router::new().route(
-        "/actuator/health",
-        get(|| async { Json(json!({"status": "UP"})) }),
+    let config = NcanodeConfig::from_env();
+    let port = config.port;
+    let state = Arc::new(
+        AppState::with_default_services(config)
+            .expect("initialize NCANode default service backend"),
     );
+    let app = build_router(Arc::clone(&state));
 
+    tracing::info!("NCANode version: {}", state.version);
     let addr = SocketAddr::from(([0, 0, 0, 0], port));
     let listener = tokio::net::TcpListener::bind(addr)
         .await
