@@ -1,8 +1,45 @@
 //! Compact streaming DER CRL index, CA cache, OCSP, TSP, CertificateService, and AdES verifier.
 
-use chrono::{DateTime, Utc};
+pub mod ades;
+pub mod asn1;
+pub mod ca;
+pub mod cert;
+pub mod crl;
+pub mod crypto;
+pub mod http;
+pub mod ocsp;
+pub mod tsp;
+
 use ncanode_kalkan::ParsedCert;
 use ncanode_types::{AdesLevel, AdesSubIndication, AdesValidationStatus, AppError, TspInfo};
+
+pub use ades::{AdesVerifier, EmbeddedRevocation};
+pub use ca::{CaService, CaServiceConfig};
+pub use cert::{CertificateService, SbaSignResult, ValidatedCertificate, X509VerificationResult};
+pub use crl::{
+    CrlFileKey, CrlHeader, CrlIndex, CrlReason, CrlResult, CrlService, CrlServiceConfig,
+    CrlStatus, CrlTierConfig, ParsedCrl, RevokedEntry,
+};
+pub use crypto::{
+    CryptoProvider, KalkanCryptoProvider, hashing_algorithm_by_oid,
+    tsp_hash_algorithm_by_sign_oid, xades_tsp_imprint_digest_by_sign_oid,
+};
+pub use http::{
+    HttpClientConfig, MAX_CRL_DOWNLOAD_BYTES, MAX_HTTP_RESPONSE_BYTES, PkiHttpClient,
+    ReqwestHttpClient, copy_stream_bounded, read_stream_bounded, sha1_hex_upper, url_map,
+};
+pub use ocsp::{
+    OcspCertId, OcspCertStatus, OcspHashAlg, OcspResult, OcspService, OcspServiceConfig,
+    OcspSingleResponse, OcspStatus, ParsedBasicOcspResponse, ParsedOcspResponse,
+    build_ocsp_cert_id_der, build_ocsp_request, build_ocsp_request_with_alg,
+    ensure_full_ocsp_response_der, evaluate_ocsp_response, generate_ocsp_nonce,
+    parse_ocsp_response,
+};
+pub use tsp::{
+    ParsedTspResponse, TimeStampTokenDetails, TspService, TspServiceConfig, build_tsp_request,
+    generate_tsp_nonce_u64, parse_tsp_response, validate_tsp_response, verify_tsp_cms_signature,
+    verify_tsp_token,
+};
 
 #[derive(Debug, Clone)]
 pub struct AdesValidationData {
@@ -11,7 +48,13 @@ pub struct AdesValidationData {
     pub ocsps_der: Vec<Vec<u8>>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+impl AdesValidationData {
+    pub fn has_revocation(&self) -> bool {
+        !self.crls_der.is_empty() || !self.ocsps_der.is_empty()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum RevocationOutcome {
     Good,
     RevokedBeforeSigning,
@@ -21,7 +64,7 @@ pub enum RevocationOutcome {
     Skipped,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AdesSignatureReport {
     pub status: AdesValidationStatus,
     pub sub_indication: Option<AdesSubIndication>,
@@ -59,6 +102,6 @@ pub struct ParsedTspToken {
     pub tsa_certs: Vec<ParsedCert>,
 }
 
-pub fn parse_tsp_token(_der: &[u8]) -> Result<ParsedTspToken, AppError> {
-    Err(AppError::server("ncanode-pki::parse_tsp_token pending implementation"))
+pub fn parse_tsp_token(der: &[u8]) -> Result<ParsedTspToken, AppError> {
+    tsp::parse_tsp_token_impl(der)
 }
