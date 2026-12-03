@@ -305,7 +305,29 @@ fn build_synthetic_tsp_token_der(
 
     let sd_ver = vec![0x02, 0x01, 0x03];
     let digest_algs = tlv(0x31, &hash_alg);
-    let signer_infos = tlv(0x31, &[]);
+
+    // Build RFC 3161-compliant SignerInfo so ncanode_pki::parse_tsp_token validates it cleanly
+    let sha256_alg = tlv(0x30, &oid_tlv("2.16.840.1.101.3.4.2.1"));
+    let tst_md = sha2::Sha256::digest(&tst_info);
+    let mut attr_ct = oid_tlv("1.2.840.113549.1.9.3");
+    attr_ct.extend_from_slice(&tlv(0x31, &oid_tlv("1.2.840.113549.1.9.16.1.4")));
+    let mut attr_md = oid_tlv("1.2.840.113549.1.9.4");
+    attr_md.extend_from_slice(&tlv(0x31, &tlv(0x04, tst_md.as_slice())));
+    let ess_cert_v2 = tlv(0x30, &tlv(0x30, &tlv(0x30, &tlv(0x04, &[0xAA; 32]))));
+    let mut attr_scv2 = oid_tlv("1.2.840.113549.1.9.16.2.47");
+    attr_scv2.extend_from_slice(&tlv(0x31, &ess_cert_v2));
+    let mut signed_attrs_body = Vec::new();
+    signed_attrs_body.extend_from_slice(&tlv(0x30, &attr_ct));
+    signed_attrs_body.extend_from_slice(&tlv(0x30, &attr_md));
+    signed_attrs_body.extend_from_slice(&tlv(0x30, &attr_scv2));
+    let mut si_body = Vec::new();
+    si_body.extend_from_slice(&[0x02, 0x01, 0x03]); // version 3 (SubjectKeyIdentifier)
+    si_body.extend_from_slice(&tlv(0x80, &[0x01, 0x02, 0x03, 0x04])); // [0] SKI
+    si_body.extend_from_slice(&sha256_alg);
+    si_body.extend_from_slice(&tlv(0xA0, &signed_attrs_body));
+    si_body.extend_from_slice(&tlv(0x30, &oid_tlv("1.2.840.113549.1.1.11")));
+    si_body.extend_from_slice(&tlv(0x04, &[0x55; 64]));
+    let signer_infos = tlv(0x31, &tlv(0x30, &si_body));
     let mut sd_body = Vec::new();
     sd_body.extend_from_slice(&sd_ver);
     sd_body.extend_from_slice(&digest_algs);
