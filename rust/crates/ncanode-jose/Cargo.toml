@@ -6,8 +6,14 @@ edition.workspace = true
 [dependencies]
 ncanode-types.workspace = true
 ncanode-kalkan.workspace = true
-ncanode-pki.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 base64.workspace = true
 chrono.workspace = true
+sha2.workspace = true
+rsa.workspace = true
+p256 = { workspace = true, features = ["pkcs8"] }
+p384 = { workspace = true, features = ["pkcs8"] }
+p521 = { workspace = true, features = ["pkcs8"] }
+der.workspace = true
+rand.workspace = true
