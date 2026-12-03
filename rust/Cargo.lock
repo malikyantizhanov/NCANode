@@ -1036,11 +1036,17 @@ version = "3.0.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
+ "der",
  "ncanode-kalkan",
- "ncanode-pki",
  "ncanode-types",
+ "p256",
+ "p384",
+ "p521",
+ "rand 0.8.8",
+ "rsa",
  "serde",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]
@@ -1080,12 +1086,23 @@ dependencies = [
  "flate2",
  "hex",
  "lopdf",
+ "md-5",
  "ncanode-cms",
  "ncanode-kalkan",
  "ncanode-pki",
  "ncanode-types",
+ "num-bigint",
+ "num-integer",
+ "num-traits",
+ "p256",
+ "p384",
+ "rand 0.8.8",
+ "rsa",
+ "serde",
+ "serde_json",
  "sha1",
  "sha2",
+ "streebog",
 ]
 
 [[package]]
