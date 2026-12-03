@@ -334,7 +334,12 @@ impl GostCurve {
         self.scalar_mul(k, &self.gx, &self.gy)
     }
 
-    pub fn scalar_mul(&self, k: &BigUint, px: &BigUint, py: &BigUint) -> Option<(BigUint, BigUint)> {
+    pub fn scalar_mul(
+        &self,
+        k: &BigUint,
+        px: &BigUint,
+        py: &BigUint,
+    ) -> Option<(BigUint, BigUint)> {
         if k.is_zero() {
             return None;
         }
@@ -600,37 +605,34 @@ fn default_curve_for_key_oid(alg_oid: &str) -> Result<GostCurve, AppError> {
 
 /// Parses a GOST `PrivateKeyInfo` (`PKCS#8`) into `(SignAlg, GostCurve, scalar_d)`.
 pub fn decode_gost_pkcs8(pkcs8_der: &[u8]) -> Result<(SignAlg, GostCurve, BigUint), AppError> {
-    let pki = asn1::parse_single(pkcs8_der).map_err(|_| {
-        AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY)
-    })?;
-    let parts = pki.children().map_err(|_| {
-        AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY)
-    })?;
+    let pki = asn1::parse_single(pkcs8_der)
+        .map_err(|_| AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY))?;
+    let parts = pki
+        .children()
+        .map_err(|_| AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY))?;
     if parts.len() < 3 {
         return Err(AppError::key(
             ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY,
         ));
     }
-    let alg_items = parts[1].children().map_err(|_| {
-        AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY)
-    })?;
+    let alg_items = parts[1]
+        .children()
+        .map_err(|_| AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY))?;
     if alg_items.is_empty() {
         return Err(AppError::key(
             ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY,
         ));
     }
-    let alg_oid = alg_items[0].as_oid().map_err(|_| {
-        AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY)
-    })?;
+    let alg_oid = alg_items[0]
+        .as_oid()
+        .map_err(|_| AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY))?;
 
     let curve = if alg_items.len() >= 2 {
-        resolve_gost_curve_params(&alg_oid, &alg_items[1]).map_err(|_| {
-            AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY)
-        })?
+        resolve_gost_curve_params(&alg_oid, &alg_items[1])
+            .map_err(|_| AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY))?
     } else {
-        default_curve_for_key_oid(&alg_oid).map_err(|_| {
-            AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY)
-        })?
+        default_curve_for_key_oid(&alg_oid)
+            .map_err(|_| AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY))?
     };
 
     let sign_alg = match alg_oid.as_str() {
@@ -645,9 +647,9 @@ pub fn decode_gost_pkcs8(pkcs8_der: &[u8]) -> Result<(SignAlg, GostCurve, BigUin
         _ => SignAlg::Gost2004,
     };
 
-    let priv_octets = parts[2].as_octet_bytes().map_err(|_| {
-        AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY)
-    })?;
+    let priv_octets = parts[2]
+        .as_octet_bytes()
+        .map_err(|_| AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY))?;
 
     let d = if let Ok(inner) = asn1::parse_single(&priv_octets) {
         match inner.tag {
@@ -691,7 +693,12 @@ pub fn decode_gost_pkcs8(pkcs8_der: &[u8]) -> Result<(SignAlg, GostCurve, BigUin
 }
 
 /// Encodes a GOST public key `(qx, qy)` on `curve` into a `SubjectPublicKeyInfo` DER matching Kalkan.
-pub fn encode_gost_spki(sign_alg: SignAlg, curve: &GostCurve, qx: &BigUint, qy: &BigUint) -> Vec<u8> {
+pub fn encode_gost_spki(
+    sign_alg: SignAlg,
+    curve: &GostCurve,
+    qx: &BigUint,
+    qy: &BigUint,
+) -> Vec<u8> {
     let (key_oid, digest_param_oid) = match sign_alg {
         SignAlg::Gost2015_512 => (oids::GOST3410_2015_512_KEY, oids::GOST3411_2015_512),
         SignAlg::Gost2015_256 => (oids::GOST3410_2015_256_KEY, oids::GOST3411_2015_256),

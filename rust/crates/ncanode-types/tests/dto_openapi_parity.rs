@@ -135,12 +135,7 @@ fn all_request_dtos_deserialize_groovy_integration_payloads_and_validate() {
         cms_create.effective_tsa_policy(),
         TsaPolicy::TSA_GOST2015_POLICY
     );
-    assert!(
-        cms_create
-            .cades_level
-            .unwrap()
-            .is_at_least(AdesLevel::LT)
-    );
+    assert!(cms_create.cades_level.unwrap().is_at_least(AdesLevel::LT));
 
     let cms_extend: CmsExtendRequest = serde_json::from_value(json!({
         "cms": "MII...",

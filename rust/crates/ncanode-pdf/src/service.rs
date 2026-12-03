@@ -1,7 +1,7 @@
 use crate::cms_asn1::{
-    ParsedCmsSignedData, build_detached_cms_for_pdf, compute_digest_by_oid, ess_cert_v2_hash_matches,
-    evaluate_crl_der_for_cert, evaluate_ocsp_der_for_cert, parse_cms_signed_data,
-    parse_rfc3161_token, parse_x509_cert_der, resolve_cms_sign_alg_oid,
+    ParsedCmsSignedData, build_detached_cms_for_pdf, compute_digest_by_oid,
+    ess_cert_v2_hash_matches, evaluate_crl_der_for_cert, evaluate_ocsp_der_for_cert,
+    parse_cms_signed_data, parse_rfc3161_token, parse_x509_cert_der, resolve_cms_sign_alg_oid,
     sign_data_standalone_or_kalkan, trim_der_envelope, tsp_imprint_oid_for_policy,
     verify_signature_standalone_or_kalkan,
 };
@@ -294,11 +294,8 @@ pub fn pdf_sign(
 
     let level = request.pades_level;
     let pades = level.is_some();
-    let with_tsp = request.with_tsp
-        || matches!(
-            level,
-            Some(AdesLevel::T | AdesLevel::LT | AdesLevel::LTA)
-        );
+    let with_tsp =
+        request.with_tsp || matches!(level, Some(AdesLevel::T | AdesLevel::LT | AdesLevel::LTA));
     let tsa_policy_oid = request.tsa_policy.unwrap_or_default().oid();
 
     // Apply each signer in its own incremental load -> addSignature -> saveIncremental cycle
@@ -491,7 +488,10 @@ pub fn pdf_verify(
 
     // Verify /DocTimeStamp revisions (both ByteRange bounds & RFC 3161 token over ByteRange)
     let mut has_doc_timestamp = false;
-    for ts_sig in all_sigs.iter().filter(|s| s.kind == PdfSigKind::DocTimeStamp) {
+    for ts_sig in all_sigs
+        .iter()
+        .filter(|s| s.kind == PdfSigKind::DocTimeStamp)
+    {
         if let Ok(ts_signed_bytes) = ts_sig.extract_signed_bytes(&pdf_bytes)
             && backend
                 .verify_timestamp(&ts_sig.raw_contents, &ts_signed_bytes)
@@ -656,10 +656,7 @@ fn verify_single_pdf_signature(
         };
 
         if md_matches {
-            let sig_input = s
-                .signed_attrs_set_der
-                .as_deref()
-                .unwrap_or(&signed_content);
+            let sig_input = s.signed_attrs_set_der.as_deref().unwrap_or(&signed_content);
             let resolved_sig_oid =
                 resolve_cms_sign_alg_oid(&s.sig_alg_oid, &s.digest_alg_oid, &cert.sign_alg_oid);
             cms_crypto_ok = backend
@@ -777,9 +774,7 @@ fn evaluate_combined_revocation(
             seen.push(*outcome);
         }
     }
-    if check_crl
-        && let Some((outcome, _)) = ctx.crl_outcome
-    {
+    if check_crl && let Some((outcome, _)) = ctx.crl_outcome {
         seen.push(outcome);
     }
 

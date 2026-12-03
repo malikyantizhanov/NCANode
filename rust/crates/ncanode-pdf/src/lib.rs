@@ -50,7 +50,10 @@ mod tests {
     }
 
     fn fixture_bytes(rel_path: &str) -> Vec<u8> {
-        let full = format!("{}/../../../src/test/resources/{rel_path}", env!("CARGO_MANIFEST_DIR"));
+        let full = format!(
+            "{}/../../../src/test/resources/{rel_path}",
+            env!("CARGO_MANIFEST_DIR")
+        );
         std::fs::read(&full).unwrap_or_else(|e| panic!("failed to read fixture {full}: {e}"))
     }
 
@@ -189,7 +192,10 @@ mod tests {
         let digest_oid = "2.16.840.1.101.3.4.2.1";
         let tst_digest = cms_asn1::compute_digest_by_oid(digest_oid, &tst_info)?;
         let cert_sha256 = cms_asn1::compute_digest_by_oid(digest_oid, &tsa_cert.der)?;
-        let scv2 = der_tlv(0x30, &der_tlv(0x30, &der_tlv(0x30, &der_tlv(0x04, &cert_sha256))));
+        let scv2 = der_tlv(
+            0x30,
+            &der_tlv(0x30, &der_tlv(0x30, &der_tlv(0x04, &cert_sha256))),
+        );
 
         let mut attrs = [
             der_tlv(
@@ -223,7 +229,10 @@ mod tests {
         let sig: p256::ecdsa::Signature = tsa_sk.sign(&attrs_set);
         let sig_der = sig.to_der().as_bytes().to_vec();
 
-        let alg_sha256 = der_tlv(0x30, &[encode_oid_tlv(digest_oid)?, vec![0x05, 0x00]].concat());
+        let alg_sha256 = der_tlv(
+            0x30,
+            &[encode_oid_tlv(digest_oid)?, vec![0x05, 0x00]].concat(),
+        );
         let alg_ecdsa = der_tlv(
             0x30,
             &[encode_oid_tlv("1.2.840.10045.4.3.2")?, vec![0x05, 0x00]].concat(),
@@ -469,7 +478,9 @@ mod tests {
                     ocsps_der: vec![ocsp_fixture],
                 });
             }
-            Err(AppError::client("No issuer CA found for signer certificate"))
+            Err(AppError::client(
+                "No issuer CA found for signer certificate",
+            ))
         }
 
         fn resolve_signer_validation(
@@ -498,10 +509,34 @@ mod tests {
         let ref_date = reference_date(); // 2026-09-02T11:00:00Z
 
         let cases = [
-            ("pades/sample-signed-b.pdf", AdesLevel::B, false, false, false),
-            ("pades/sample-signed-t.pdf", AdesLevel::T, true, false, false),
-            ("pades/sample-signed-lt.pdf", AdesLevel::LT, true, true, false),
-            ("pades/sample-signed-lta.pdf", AdesLevel::LTA, true, true, true),
+            (
+                "pades/sample-signed-b.pdf",
+                AdesLevel::B,
+                false,
+                false,
+                false,
+            ),
+            (
+                "pades/sample-signed-t.pdf",
+                AdesLevel::T,
+                true,
+                false,
+                false,
+            ),
+            (
+                "pades/sample-signed-lt.pdf",
+                AdesLevel::LT,
+                true,
+                true,
+                false,
+            ),
+            (
+                "pades/sample-signed-lta.pdf",
+                AdesLevel::LTA,
+                true,
+                true,
+                true,
+            ),
         ];
 
         for (file, expected_level, has_tsp, has_dss, has_doc_ts) in cases {
@@ -583,7 +618,10 @@ mod tests {
             )
             .unwrap();
         assert!(!b_future.valid);
-        assert_eq!(b_future.signers[0].status, Some(AdesValidationStatus::INDETERMINATE));
+        assert_eq!(
+            b_future.signers[0].status,
+            Some(AdesValidationStatus::INDETERMINATE)
+        );
         assert_eq!(
             b_future.signers[0].sub_indication,
             Some(AdesSubIndication::OUT_OF_BOUNDS_NO_POE)
@@ -603,7 +641,10 @@ mod tests {
             )
             .unwrap();
         assert!(lta_future.valid);
-        assert_eq!(lta_future.signers[0].status, Some(AdesValidationStatus::VALID));
+        assert_eq!(
+            lta_future.signers[0].status,
+            Some(AdesValidationStatus::VALID)
+        );
     }
 
     #[test]
@@ -654,7 +695,10 @@ mod tests {
             .decode(&two_signers_resp.pdf)
             .unwrap();
         // Original sample.pdf bytes are 100% preserved at offset 0!
-        assert_eq!(&two_signed_bytes[..sample_bytes.len()], sample_bytes.as_slice());
+        assert_eq!(
+            &two_signed_bytes[..sample_bytes.len()],
+            sample_bytes.as_slice()
+        );
 
         let verified_two = svc
             .verify(
@@ -667,8 +711,14 @@ mod tests {
             .unwrap();
         assert!(verified_two.valid);
         assert_eq!(verified_two.signers.len(), 2);
-        assert_eq!(verified_two.signers[0].reason.as_deref(), Some("Согласовано"));
-        assert_eq!(verified_two.signers[1].reason.as_deref(), Some("Утверждено"));
+        assert_eq!(
+            verified_two.signers[0].reason.as_deref(),
+            Some("Согласовано")
+        );
+        assert_eq!(
+            verified_two.signers[1].reason.as_deref(),
+            Some("Утверждено")
+        );
         assert!(verified_two.signers.iter().all(|s| s.valid));
 
         // 2. Sign sample.pdf at every PAdES level: B, T, LT, LTA
@@ -715,9 +765,15 @@ mod tests {
                     ref_date,
                 )
                 .unwrap();
-            assert!(verified.valid, "failed verify at {target_level:?}: {verified:?}");
+            assert!(
+                verified.valid,
+                "failed verify at {target_level:?}: {verified:?}"
+            );
             assert_eq!(verified.signers[0].ades_level, Some(target_level));
-            assert_eq!(verified.signers[0].status, Some(AdesValidationStatus::VALID));
+            assert_eq!(
+                verified.signers[0].status,
+                Some(AdesValidationStatus::VALID)
+            );
         }
     }
 
@@ -807,7 +863,10 @@ mod tests {
             .unwrap();
         assert!(lta_verify.valid);
         assert_eq!(lta_verify.signers[0].ades_level, Some(AdesLevel::LTA));
-        assert_eq!(lta_verify.signers[0].status, Some(AdesValidationStatus::VALID));
+        assert_eq!(
+            lta_verify.signers[0].status,
+            Some(AdesValidationStatus::VALID)
+        );
     }
 
     #[test]

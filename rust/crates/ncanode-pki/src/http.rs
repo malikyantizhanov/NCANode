@@ -186,8 +186,9 @@ impl ReqwestHttpClient {
         if let Some(ref proxy_url) = config.proxy_url
             && !proxy_url.trim().is_empty()
         {
-            let mut proxy = reqwest::Proxy::all(proxy_url)
-                .map_err(|e| AppError::server(format!("Invalid HTTP proxy URL '{proxy_url}': {e}")))?;
+            let mut proxy = reqwest::Proxy::all(proxy_url).map_err(|e| {
+                AppError::server(format!("Invalid HTTP proxy URL '{proxy_url}': {e}"))
+            })?;
             if let Some(ref user) = config.proxy_username
                 && !user.is_empty()
             {
@@ -276,12 +277,10 @@ impl PkiHttpClient for ReqwestHttpClient {
         max_bytes: usize,
     ) -> Pin<Box<dyn Future<Output = Result<u64, AppError>> + Send + 'a>> {
         Box::pin(async move {
-            let mut resp = self
-                .client
-                .get(url)
-                .send()
-                .await
-                .map_err(|e| AppError::server(format!("Cannot download file from {url}: {e}")))?;
+            let mut resp =
+                self.client.get(url).send().await.map_err(|e| {
+                    AppError::server(format!("Cannot download file from {url}: {e}"))
+                })?;
 
             let status = resp.status().as_u16();
             if status != 200 {
@@ -319,11 +318,9 @@ impl PkiHttpClient for ReqwestHttpClient {
             })?;
 
             let mut total: u64 = 0;
-            while let Some(chunk) = resp
-                .chunk()
-                .await
-                .map_err(|e| AppError::server(format!("HTTP download stream error from {url}: {e}")))?
-            {
+            while let Some(chunk) = resp.chunk().await.map_err(|e| {
+                AppError::server(format!("HTTP download stream error from {url}: {e}"))
+            })? {
                 total += chunk.len() as u64;
                 if total > max_bytes as u64 {
                     return Err(AppError::server(format!(

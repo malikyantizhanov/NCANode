@@ -275,9 +275,7 @@ fn decode_rsa_private_key(pk: &PrivateKeyMaterial) -> Result<rsa::RsaPrivateKey,
     ))
 }
 
-fn decode_p256_private_key(
-    pk: &PrivateKeyMaterial,
-) -> Result<p256::ecdsa::SigningKey, AppError> {
+fn decode_p256_private_key(pk: &PrivateKeyMaterial) -> Result<p256::ecdsa::SigningKey, AppError> {
     if !pk.pkcs8_der.is_empty()
         && let Ok(k) = p256::ecdsa::SigningKey::from_pkcs8_der(&pk.pkcs8_der)
     {
@@ -293,9 +291,7 @@ fn decode_p256_private_key(
     ))
 }
 
-fn decode_p384_private_key(
-    pk: &PrivateKeyMaterial,
-) -> Result<p384::ecdsa::SigningKey, AppError> {
+fn decode_p384_private_key(pk: &PrivateKeyMaterial) -> Result<p384::ecdsa::SigningKey, AppError> {
     if !pk.pkcs8_der.is_empty()
         && let Ok(k) = p384::ecdsa::SigningKey::from_pkcs8_der(&pk.pkcs8_der)
     {
@@ -311,9 +307,7 @@ fn decode_p384_private_key(
     ))
 }
 
-fn decode_p521_private_key(
-    pk: &PrivateKeyMaterial,
-) -> Result<p521::ecdsa::SigningKey, AppError> {
+fn decode_p521_private_key(pk: &PrivateKeyMaterial) -> Result<p521::ecdsa::SigningKey, AppError> {
     if !pk.pkcs8_der.is_empty()
         && let Ok(sec) = p521::SecretKey::from_pkcs8_der(&pk.pkcs8_der)
         && let Ok(k) = p521::ecdsa::SigningKey::from_bytes(&sec.to_bytes())

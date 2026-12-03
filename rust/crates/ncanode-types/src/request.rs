@@ -190,7 +190,9 @@ impl RevocationCheckRequest for JwsVerifyRequest {
 impl ValidateRequest for JwsVerifyRequest {
     fn validate(&self) -> Result<(), AppError> {
         if self.jws.is_null() {
-            return Err(AppError::client("Validation failed: 'jws' must not be null"));
+            return Err(AppError::client(
+                "Validation failed: 'jws' must not be null",
+            ));
         }
         Ok(())
     }

@@ -168,7 +168,10 @@ impl ExtractedPdfSignature {
     }
 
     /// Concatenates the two signed `ByteRange` slices after validating bounds and `<...>` delimiters.
-    pub fn extract_signed_bytes(&self, pdf_bytes: &[u8]) -> Result<Vec<u8>, ncanode_types::AppError> {
+    pub fn extract_signed_bytes(
+        &self,
+        pdf_bytes: &[u8],
+    ) -> Result<Vec<u8>, ncanode_types::AppError> {
         let [b0, l0, b1, l1] = self.byte_range;
         let end0 = b0
             .checked_add(l0)

@@ -451,7 +451,9 @@ fn generate_test_rsa_entry(sign_alg: SignAlg, sig_alg_oid: &str) -> Pkcs12KeyEnt
     let cert_der = tlv(0x30, &cert_body);
 
     let backend = DefaultXmlBackend::new();
-    let cert = backend.parse_x509_der(&cert_der).expect("parse synthetic cert");
+    let cert = backend
+        .parse_x509_der(&cert_der)
+        .expect("parse synthetic cert");
 
     Pkcs12KeyEntry {
         alias: "rsa-test".to_string(),
@@ -468,7 +470,10 @@ fn generate_test_rsa_entry(sign_alg: SignAlg, sig_alg_oid: &str) -> Pkcs12KeyEnt
 
 /// Builds a GOST-2015-512 / GOST-2015-256 / GOST-2004 test entry wrapping the real X.509 cert
 /// from `xades-test-signed-b.xml` (valid 2026-05-08 .. 2027-05-08).
-fn build_gost_entry_from_xades_fixture(sign_alg: SignAlg, cert_alg_oid_override: &str) -> Pkcs12KeyEntry {
+fn build_gost_entry_from_xades_fixture(
+    sign_alg: SignAlg,
+    cert_alg_oid_override: &str,
+) -> Pkcs12KeyEntry {
     let xml = read_xades_fixture("xades-test-signed-b.xml");
     let doc = XmlDocument::parse(&xml).unwrap();
     let root = doc.document_element().unwrap();
@@ -518,7 +523,10 @@ fn xades_fixtures_reference_digests_and_cert_digest_match_byte_for_byte() {
         assert_eq!(refs.len(), 2, "{file}: expected 2 ds:Reference elements");
 
         // Reference 0: Enveloped root document -> byte-identical to canonicalize_exclusive(xades-test.xml)
-        let transforms0 = doc.child_elements_ns(refs[0], DS_NS, "Transforms").into_iter().next();
+        let transforms0 = doc
+            .child_elements_ns(refs[0], DS_NS, "Transforms")
+            .into_iter()
+            .next();
         let root_c14n = dereference_and_transform(&doc, "", transforms0, sig_el).unwrap();
         assert_eq!(
             root_c14n, expected_root_c14n,
@@ -600,7 +608,9 @@ fn xades_fixtures_signature_timestamp_and_lta_archive_imprint_match_byte_for_byt
             let verified_ts = backend
                 .verify_timestamp(&ts_der, &sig_val_c14n)
                 .unwrap()
-                .unwrap_or_else(|| panic!("{file}: SignatureTimeStamp imprint must match exc-c14n(SignatureValue)"));
+                .unwrap_or_else(|| {
+                    panic!("{file}: SignatureTimeStamp imprint must match exc-c14n(SignatureValue)")
+                });
             assert!(
                 verified_ts.info.gen_time < ref_date,
                 "{file}: SignatureTimeStamp gen_time must predate REFERENCE_DATE"
@@ -623,7 +633,11 @@ fn xades_fixtures_signature_timestamp_and_lta_archive_imprint_match_byte_for_byt
                 true,
                 true,
             );
-            assert_eq!(outcome, RevocationOutcome::Good, "{file}: embedded revocation must report Good");
+            assert_eq!(
+                outcome,
+                RevocationOutcome::Good,
+                "{file}: embedded revocation must report Good"
+            );
         }
 
         // LTA: ArchiveTimeStamp exact MessageImprint match!
@@ -861,11 +875,9 @@ fn c14n_exclusive_prefix_list_and_c14n_10_11_rules() {
     );
 
     // Top-level helper `canonicalize_exclusive_with_prefixes`
-    let root_excl = canonicalize_exclusive_with_prefixes(
-        r#"<a xmlns:p="urn:p" xmlns:q="urn:q"><b/></a>"#,
-        "p",
-    )
-    .unwrap();
+    let root_excl =
+        canonicalize_exclusive_with_prefixes(r#"<a xmlns:p="urn:p" xmlns:q="urn:q"><b/></a>"#, "p")
+            .unwrap();
     assert_eq!(
         std::str::from_utf8(&root_excl).unwrap(),
         r#"<a xmlns:p="urn:p"><b></b></a>"#
@@ -898,11 +910,8 @@ fn c14n_exclusive_prefix_list_and_c14n_10_11_rules() {
 
     // Comments: WithComments vs without
     let commented = "<!--pre--><a><!--in--></a>";
-    let no_comm = canonicalize_xml(
-        commented,
-        &C14nMode::from_uri(ALGO_C14N_10, None).unwrap(),
-    )
-    .unwrap();
+    let no_comm =
+        canonicalize_xml(commented, &C14nMode::from_uri(ALGO_C14N_10, None).unwrap()).unwrap();
     assert_eq!(std::str::from_utf8(&no_comm).unwrap(), "<a></a>");
 
     let with_comm = canonicalize_xml(
@@ -937,7 +946,9 @@ fn disallows_xxe_entities_and_external_dtd_while_allowing_benign_attlist_doctype
     assert!(XmlDocument::parse(xinc).is_err());
 
     // 5. Malformed XML -> rejected (`XmlServiceTest.XML_INVALID_STRING`)
-    assert!(XmlDocument::parse(r#"<?xml version="1.0" encoding="utf-8"?><a><b>test</b>/a>"#).is_err());
+    assert!(
+        XmlDocument::parse(r#"<?xml version="1.0" encoding="utf-8"?><a><b>test</b>/a>"#).is_err()
+    );
 
     // 6. Benign internal ATTLIST DOCTYPE (`XmlServiceTest.XML_VALID_STRING_WITH_REFERENCE`) -> allowed!
     let benign = "<?xml version=\"1.0\" encoding=\"utf-8\"?><!DOCTYPE a [\n<!ATTLIST a id ID #IMPLIED> ]><a id=\"testreference1\"><b>test</b></a>";
@@ -1239,7 +1250,10 @@ fn wsse_soap11_and_soap12_sign_and_verify_roundtrips_for_both_token_modes() {
         (soap11_no_header, false),
         (soap12_no_header, true),
     ] {
-        for mode in [WsseTokenMode::KeyIdentifier, WsseTokenMode::BinarySecurityToken] {
+        for mode in [
+            WsseTokenMode::KeyIdentifier,
+            WsseTokenMode::BinarySecurityToken,
+        ] {
             for key_name in ["rsa-sha256", "gost-2015-512"] {
                 let signed = wsse_sign(
                     &WsseSignOptions {
@@ -1267,7 +1281,10 @@ fn wsse_soap11_and_soap12_sign_and_verify_roundtrips_for_both_token_modes() {
                 }
 
                 let res = wsse_verify(&signed, false, false, ref_date, &backend).unwrap();
-                assert!(res.valid, "WSSE verify failed for mode={mode:?}, key={key_name}");
+                assert!(
+                    res.valid,
+                    "WSSE verify failed for mode={mode:?}, key={key_name}"
+                );
                 assert_eq!(res.signers.len(), 1);
                 assert!(res.signers[0].valid);
             }
@@ -1474,4 +1491,3 @@ fn verifies_two_signer_java_fixture_digests_and_xades_grading_edge_cases() {
         Some(AdesSubIndication::TIMESTAMP_INVALID)
     );
 }
-

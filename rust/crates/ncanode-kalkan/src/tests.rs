@@ -5,25 +5,22 @@ use aes::Aes256;
 use base64::Engine as _;
 use cbc::cipher::{BlockEncryptMut as _, KeyIvInit as _, block_padding::Pkcs7};
 use chrono::{DateTime, TimeZone as _, Utc};
-use ncanode_types::{
-    AppError, CertificateKeyUsage, CertificateKeyUser, SignerRequest, messages,
-};
+use ncanode_types::{AppError, CertificateKeyUsage, CertificateKeyUser, SignerRequest, messages};
 
 use crate::asn1;
 use crate::digest::{Gost3411_95, HashKind, hmac_compute, pbkdf2_compute};
-use crate::gost28147::{Gost28147, SBOX_D_A, SBOX_D_TEST, SBOX_E_A};
 use crate::gost3410::GostCurve;
+use crate::gost28147::{Gost28147, SBOX_D_A, SBOX_D_TEST, SBOX_E_A};
 use crate::{
     DigestAlg, SignAlg, bytes_to_hex_upper, digest, digest_by_oid, ecdsa_der_to_p1363,
     ecdsa_p1363_to_der, find_all_urls, get_digest_algorithm_oid_by_sign_algorithm_oid,
     get_digest_jca_name_by_xml_uri, get_hashing_algorithm_by_oid,
-    get_kalkan_util_digest_oid_by_sign_oid, get_sign_method_by_oid,
-    get_tsp_hash_algorithm_by_oid, get_tsp_imprint_digest_for_policy,
-    get_xades_tsp_imprint_digest, list_pkcs12_aliases, oids, parse_certificate_subject_from_dn,
-    parse_pkcs8_private_key, parse_x509_base64, parse_x509_der, parse_x509_pem_or_der,
-    read_pkcs12, read_pkcs12_bytes, read_signers, sha1_hex_upper, sign_data, sign_data_with_alg,
-    sign_digest, sign_digest_with_alg, sign_jose, verify_cert_signature, verify_data,
-    verify_digest, verify_digest_by_oid, verify_jose, xml_uris,
+    get_kalkan_util_digest_oid_by_sign_oid, get_sign_method_by_oid, get_tsp_hash_algorithm_by_oid,
+    get_tsp_imprint_digest_for_policy, get_xades_tsp_imprint_digest, list_pkcs12_aliases, oids,
+    parse_certificate_subject_from_dn, parse_pkcs8_private_key, parse_x509_base64, parse_x509_der,
+    parse_x509_pem_or_der, read_pkcs12, read_pkcs12_bytes, read_signers, sha1_hex_upper, sign_data,
+    sign_data_with_alg, sign_digest, sign_digest_with_alg, sign_jose, verify_cert_signature,
+    verify_data, verify_digest, verify_digest_by_oid, verify_jose, xml_uris,
 };
 
 const WITH_TEST_DATA_GROOVY: &str =
@@ -31,8 +28,7 @@ const WITH_TEST_DATA_GROOVY: &str =
 
 const CA_NCA_GOST2015_TEST: &[u8] =
     include_bytes!("../../../../src/test/resources/ca/nca_gost2015_test.cer");
-const CA_NCA_RSA_TEST: &[u8] =
-    include_bytes!("../../../../src/test/resources/ca/nca_rsa_test.crt");
+const CA_NCA_RSA_TEST: &[u8] = include_bytes!("../../../../src/test/resources/ca/nca_rsa_test.crt");
 const CA_NCA_GOST_TEST: &[u8] =
     include_bytes!("../../../../src/test/resources/ca/nca_gost_test.crt");
 
@@ -40,9 +36,8 @@ const CERT_CEO_VALID_SIGN_2004_GOST: &[u8] =
     include_bytes!("../../../../src/test/resources/certs/ceo_valid_sign_2004_gost.cer");
 const CERT_INDIVIDUAL_VALID_SIGN_2004_RSA: &[u8] =
     include_bytes!("../../../../src/test/resources/certs/individual_valid_sign_2004_rsa.cer");
-const CERT_INDIVIDUAL_VALID_SIGN_2004_RSA_AUTH: &[u8] = include_bytes!(
-    "../../../../src/test/resources/certs/individual_valid_sign_2004_rsa_auth.cer"
-);
+const CERT_INDIVIDUAL_VALID_SIGN_2004_RSA_AUTH: &[u8] =
+    include_bytes!("../../../../src/test/resources/certs/individual_valid_sign_2004_rsa_auth.cer");
 
 const CROSS_MSG: &[u8] = b"NCANode Kalkan cross-provider vector 2026";
 
@@ -99,11 +94,7 @@ fn test_digests_all_algorithms_and_kalkan_vectors() {
     );
     assert_eq!(
         hex::encode(
-            digest_by_oid(
-                "GOST3411",
-                b"The quick brown fox jumps over the lazy dog"
-            )
-            .unwrap()
+            digest_by_oid("GOST3411", b"The quick brown fox jumps over the lazy dog").unwrap()
         ),
         "77b7fa410c9ac58a25f49bca7d0468c9296529315eaca76bd1a10f376d1f4294"
     );
@@ -253,7 +244,10 @@ fn test_asn1_ber_indefinite_and_der_helpers() {
     let kids = root.children().unwrap();
     assert_eq!(kids.len(), 2);
     assert_eq!(kids[0].as_octet_bytes().unwrap(), b"hello world");
-    assert_eq!(kids[1].as_oid().unwrap(), oids::GOST3411_2015_WITH_GOST3410_2015_512);
+    assert_eq!(
+        kids[1].as_oid().unwrap(),
+        oids::GOST3411_2015_WITH_GOST3410_2015_512
+    );
 
     // OID roundtrip including 0.9.* ITU-T arc and 2.16.* joint-iso-itu-t arc
     for oid in [
@@ -359,7 +353,10 @@ fn test_pkcs12_all_with_test_data_keys_and_sdk_gost512() {
 
         // Explicit alias lookup
         let entry_explicit = read_pkcs12(b64, Some(expected_alias), pw).unwrap();
-        assert_eq!(entry_explicit.certificate.der, entry_default.certificate.der);
+        assert_eq!(
+            entry_explicit.certificate.der,
+            entry_default.certificate.der
+        );
 
         // Sign + verify roundtrip with extracted key & cert
         let sig = sign_data(&entry_default.private_key, CROSS_MSG).unwrap();
@@ -432,7 +429,10 @@ fn test_pkcs12_all_with_test_data_keys_and_sdk_gost512() {
                     .certificate
                     .is_date_valid(fixed_utc(2028, 1, 1, 0, 0, 0))
             );
-            assert_eq!(entry.certificate.subject.iin.as_deref(), Some("123456789011"));
+            assert_eq!(
+                entry.certificate.subject.iin.as_deref(),
+                Some("123456789011")
+            );
 
             let sig = sign_data(&entry.private_key, CROSS_MSG).unwrap();
             assert_eq!(sig.len(), 128);
@@ -458,7 +458,9 @@ fn test_pkcs12_error_mapping_exact_messages() {
     assert!(matches!(&err, AppError::Key { message: m, .. } if m == messages::KEY_INVALID_BASE64));
 
     let err_aliases = list_pkcs12_aliases(&consts["KEY_INVALID_BASE64"], "Qwerty12").unwrap_err();
-    assert!(matches!(&err_aliases, AppError::Key { message: m, .. } if m == messages::KEY_INVALID_BASE64));
+    assert!(
+        matches!(&err_aliases, AppError::Key { message: m, .. } if m == messages::KEY_INVALID_BASE64)
+    );
 
     // 2. Invalid PKCS#12 ASN.1 format -> KEY_INVALID_FORMAT
     let err = read_pkcs12(&consts["KEY_INVALID"], None, "Qwerty12").unwrap_err();
@@ -471,7 +473,9 @@ fn test_pkcs12_error_mapping_exact_messages() {
         &consts["KEY_INVALID_PASSWORD"],
     )
     .unwrap_err();
-    assert!(matches!(&err, AppError::Key { message: m, .. } if m == messages::KEY_INVALID_PASSWORD));
+    assert!(
+        matches!(&err, AppError::Key { message: m, .. } if m == messages::KEY_INVALID_PASSWORD)
+    );
 
     // 4. Missing alias -> key_alias_not_found(alias)
     let bad_alias = &consts["KEY_INVALID_ALIAS"];
@@ -549,19 +553,15 @@ fn test_pkcs12_pbes2_aes256_and_gost28147_synthetic_containers() {
         &asn1::encode_uint_be(&iters.to_be_bytes()),
         &prf_alg_id,
     ]);
-    let kdf_alg_id = asn1::encode_sequence(&[
-        &asn1::encode_oid(oids::ID_PBKDF2).unwrap(),
-        &pbkdf2_params,
-    ]);
+    let kdf_alg_id =
+        asn1::encode_sequence(&[&asn1::encode_oid(oids::ID_PBKDF2).unwrap(), &pbkdf2_params]);
     let enc_alg_id = asn1::encode_sequence(&[
         &asn1::encode_oid(oids::AES256_CBC).unwrap(),
         &asn1::encode_octet_string(&aes_iv),
     ]);
     let pbes2_params = asn1::encode_sequence(&[&kdf_alg_id, &enc_alg_id]);
-    let pbes2_alg_id = asn1::encode_sequence(&[
-        &asn1::encode_oid(oids::ID_PBES2).unwrap(),
-        &pbes2_params,
-    ]);
+    let pbes2_alg_id =
+        asn1::encode_sequence(&[&asn1::encode_oid(oids::ID_PBES2).unwrap(), &pbes2_params]);
 
     let pfx_aes = build_test_pfx(
         &pbes2_alg_id,
@@ -581,7 +581,15 @@ fn test_pkcs12_pbes2_aes256_and_gost28147_synthetic_containers() {
 
     let sig_256 = sign_data(&entry_aes.private_key, CROSS_MSG).unwrap();
     let spki_256 = hex::decode(GOST2015_256_SPKI_HEX).unwrap();
-    assert!(verify_data(&spki_256, oids::GOST3411_2015_WITH_GOST3410_2015_256, CROSS_MSG, &sig_256).unwrap());
+    assert!(
+        verify_data(
+            &spki_256,
+            oids::GOST3411_2015_WITH_GOST3410_2015_256,
+            CROSS_MSG,
+            &sig_256
+        )
+        .unwrap()
+    );
 
     // --- Case B: PBES2 (PBKDF2-HMAC-GOST2015-256 + GOST28147-CBC) + GOST3411 MacData ---
     let gost_key_vec = pbkdf2_compute(
@@ -609,9 +617,8 @@ fn test_pkcs12_pbes2_aes256_and_gost28147_synthetic_containers() {
         prev = e;
     }
 
-    let gost_prf_id = asn1::encode_sequence(&[
-        &asn1::encode_oid(oids::HMAC_WITH_GOSTR3411_2012_256).unwrap(),
-    ]);
+    let gost_prf_id =
+        asn1::encode_sequence(&[&asn1::encode_oid(oids::HMAC_WITH_GOSTR3411_2012_256).unwrap()]);
     let gost_pbkdf2_params = asn1::encode_sequence(&[
         &asn1::encode_octet_string(&salt),
         &asn1::encode_uint_be(&iters.to_be_bytes()),
@@ -739,11 +746,7 @@ fn build_test_pfx(
         &asn1::encode_uint_be(&mac_iters.to_be_bytes()),
     ]);
 
-    asn1::encode_sequence(&[
-        &asn1::encode_uint_be(&[3]),
-        &auth_safe_ci,
-        &mac_data,
-    ])
+    asn1::encode_sequence(&[&asn1::encode_uint_be(&[3]), &auth_safe_ci, &mac_data])
 }
 
 fn pkcs12_kdf_for_test(
@@ -888,14 +891,18 @@ fn test_x509_parsing_all_certs_and_exact_dn_subject_fields() {
     assert_eq!(ceo_gost.subject.sur_name.as_deref(), Some("ТЕСТОВ"));
     assert_eq!(ceo_gost.subject.iin.as_deref(), Some("123456789011"));
     assert_eq!(ceo_gost.subject.bin.as_deref(), Some("123456789021"));
-    assert_eq!(ceo_gost.subject.organization.as_deref(), Some("АО \"ТЕСТ\""));
+    assert_eq!(
+        ceo_gost.subject.organization.as_deref(),
+        Some("АО \"ТЕСТ\"")
+    );
     assert_eq!(ceo_gost.subject.country.as_deref(), Some("KZ"));
     assert!(ceo_gost.subject.last_name.is_none()); // GIVENNAME != G in Java CertificateWrapper!
     assert!(!ceo_gost.crl_urls.is_empty());
     assert!(ceo_gost.crl_urls.iter().all(|u| u.starts_with("http://")));
 
     // `parse_certificate_subject_from_dn` matches `parse_x500_name_der` 1:1
-    let reparsed = parse_certificate_subject_from_dn(ceo_gost.subject.dn.as_deref().unwrap()).unwrap();
+    let reparsed =
+        parse_certificate_subject_from_dn(ceo_gost.subject.dn.as_deref().unwrap()).unwrap();
     assert_eq!(reparsed.common_name, ceo_gost.subject.common_name);
     assert_eq!(reparsed.organization, ceo_gost.subject.organization);
     assert_eq!(reparsed.iin, ceo_gost.subject.iin);
@@ -907,7 +914,10 @@ fn test_x509_parsing_all_certs_and_exact_dn_subject_fields() {
     assert_eq!(ind_sign.key_users, vec![CertificateKeyUser::INDIVIDUAL]);
     let info = ind_sign.to_certificate_info(true, vec![]);
     assert!(info.valid);
-    assert_eq!(info.serial_number, "41e45cc8a04c705963e5cd6769848a934d8eaef5");
+    assert_eq!(
+        info.serial_number,
+        "41e45cc8a04c705963e5cd6769848a934d8eaef5"
+    );
     assert_eq!(info.sign_alg, "SHA256WithRSAEncryption");
 
     let ind_auth = parse_x509_pem_or_der(CERT_INDIVIDUAL_VALID_SIGN_2004_RSA_AUTH).unwrap();
@@ -1237,10 +1247,7 @@ fn test_oid_and_util_helpers_parity() {
         get_kalkan_util_digest_oid_by_sign_oid("unknown"),
         oids::GOST34311_95
     );
-    assert_eq!(
-        get_tsp_hash_algorithm_by_oid("unknown"),
-        oids::GOST34311_95
-    );
+    assert_eq!(get_tsp_hash_algorithm_by_oid("unknown"), oids::GOST34311_95);
     assert_eq!(
         get_tsp_hash_algorithm_by_oid(oids::SHA256_WITH_RSA),
         oids::SHA256
@@ -1288,10 +1295,7 @@ fn test_oid_and_util_helpers_parity() {
         get_hashing_algorithm_by_oid(oids::GOST34311_95),
         Some("GOST34311")
     );
-    assert_eq!(
-        get_hashing_algorithm_by_oid(oids::GOST3411_2015_512),
-        None
-    );
+    assert_eq!(get_hashing_algorithm_by_oid(oids::GOST3411_2015_512), None);
     assert_eq!(get_hashing_algorithm_by_oid("1.2.3.4"), None);
 
     assert_eq!(bytes_to_hex_upper(&[0x0a, 0xff, 0x00]), "0AFF00");

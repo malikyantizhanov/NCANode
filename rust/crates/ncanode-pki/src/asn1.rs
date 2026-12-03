@@ -172,10 +172,7 @@ pub fn push_der_len(out: &mut Vec<u8>, len: usize) {
         out.push(len as u8);
     } else {
         let be = len.to_be_bytes();
-        let first_nz = be
-            .iter()
-            .position(|&b| b != 0)
-            .unwrap_or(be.len() - 1);
+        let first_nz = be.iter().position(|&b| b != 0).unwrap_or(be.len() - 1);
         let octets = &be[first_nz..];
         out.push(0x80 | (octets.len() as u8));
         out.extend_from_slice(octets);
@@ -381,16 +378,14 @@ fn parse_utc_time_str(s: &str) -> Result<DateTime<Utc>, AppError> {
     let minute: u32 = parse_digits(&s[8..10])?;
 
     let rest = &s[10..];
-    let (second, tz_part) = if rest.starts_with('Z')
-        || rest.starts_with('+')
-        || rest.starts_with('-')
-    {
-        (0u32, rest)
-    } else if rest.len() >= 3 {
-        (parse_digits(&rest[0..2])?, &rest[2..])
-    } else {
-        return Err(AppError::client(format!("Malformed UTCTime tail: '{s}'")));
-    };
+    let (second, tz_part) =
+        if rest.starts_with('Z') || rest.starts_with('+') || rest.starts_with('-') {
+            (0u32, rest)
+        } else if rest.len() >= 3 {
+            (parse_digits(&rest[0..2])?, &rest[2..])
+        } else {
+            return Err(AppError::client(format!("Malformed UTCTime tail: '{s}'")));
+        };
 
     build_datetime(year, month, day, hour, minute, second, 0, tz_part)
 }
@@ -418,10 +413,7 @@ fn parse_generalized_time_str(s: &str) -> Result<DateTime<Utc>, AppError> {
 
     let mut nanos: u32 = 0;
     if let Some(after_dot) = rest.strip_prefix('.').or_else(|| rest.strip_prefix(',')) {
-        let frac_len = after_dot
-            .bytes()
-            .take_while(|b| b.is_ascii_digit())
-            .count();
+        let frac_len = after_dot.bytes().take_while(|b| b.is_ascii_digit()).count();
         if frac_len == 0 {
             return Err(AppError::client(format!(
                 "Empty fractional seconds in GeneralizedTime: '{s}'"
@@ -479,7 +471,9 @@ fn build_datetime(
 
 fn parse_digits<T: std::str::FromStr>(s: &str) -> Result<T, AppError> {
     if !s.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(AppError::client(format!("Expected ASCII digits, got '{s}'")));
+        return Err(AppError::client(format!(
+            "Expected ASCII digits, got '{s}'"
+        )));
     }
     s.parse::<T>()
         .map_err(|_| AppError::client(format!("Numeric overflow parsing '{s}'")))
@@ -499,10 +493,7 @@ pub fn decode_asn1_string(tlv: Tlv<'_>) -> Result<String, AppError> {
             if !rem.is_empty() {
                 return Err(AppError::client("Invalid odd-length BMPString"));
             }
-            let units: Vec<u16> = pairs
-                .iter()
-                .map(|&c| u16::from_be_bytes(c))
-                .collect();
+            let units: Vec<u16> = pairs.iter().map(|&c| u16::from_be_bytes(c)).collect();
             String::from_utf16(&units).map_err(|_| AppError::client("Invalid UTF-16 in BMPString"))
         }
         TAG_UNIVERSAL_STRING => {

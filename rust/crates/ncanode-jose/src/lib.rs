@@ -129,7 +129,10 @@ mod tests {
 
         let version = der_tlv(0xa0, &der_tlv(0x02, &[0x02]));
         let serial_int = der_tlv(0x02, serial);
-        let alg_id = der_tlv(0x30, &[der_tlv(0x06, sign_alg_oid), vec![0x05, 0x00]].concat());
+        let alg_id = der_tlv(
+            0x30,
+            &[der_tlv(0x06, sign_alg_oid), vec![0x05, 0x00]].concat(),
+        );
         let cn_ava = der_tlv(
             0x30,
             &[
@@ -178,9 +181,9 @@ mod tests {
 
             // 1. GOST 2015-512 test key using real NCA GOST 2015 test CA cert metadata + synthetic SPKI
             let gost2015_spki = {
-                // SPKI with GOST 2015-512 OID 1.2.398.3.10.1.1.2.3.2
+                // SPKI with GOST 2015-512 OID 1.2.398.3.10.1.1.2.3.2 (16 + 132 = 148 = 0x94 bytes)
                 let mut v = vec![
-                    0x30, 0x81, 0x93, 0x30, 0x0e, 0x06, 0x0a, 0x2a, 0x83, 0x0e, 0x03, 0x0a, 0x01,
+                    0x30, 0x81, 0x94, 0x30, 0x0e, 0x06, 0x0a, 0x2a, 0x83, 0x0e, 0x03, 0x0a, 0x01,
                     0x01, 0x02, 0x03, 0x02, 0x05, 0x00, 0x03, 0x81, 0x81, 0x00,
                 ];
                 v.extend_from_slice(&[0x15u8; 128]);
@@ -506,7 +509,9 @@ mod tests {
                     expected.extend_from_slice(&h2.finalize());
                     Ok(signature == expected.as_slice())
                 }
-                other => verify_with_standard_or_kalkan(other, &cert.spki_der, signing_input, signature),
+                other => {
+                    verify_with_standard_or_kalkan(other, &cert.spki_der, signing_input, signature)
+                }
             }
         }
 
@@ -554,7 +559,10 @@ mod tests {
         }
         let err = supported_jose_alg("UNSUPPORTED").unwrap_err();
         assert_eq!(err.status_code(), 400);
-        assert!(err.to_string().contains("Unsupported algorithm: UNSUPPORTED"));
+        assert!(
+            err.to_string()
+                .contains("Unsupported algorithm: UNSUPPORTED")
+        );
     }
 
     #[test]
@@ -630,7 +638,10 @@ mod tests {
                 dec.jwt.payload.get("address"),
                 Some(&json!({"city": "Almaty", "zip": "050000"}))
             );
-            assert_eq!(dec.jwt.payload.get("roles"), Some(&json!(["admin", "user"])));
+            assert_eq!(
+                dec.jwt.payload.get("roles"),
+                Some(&json!(["admin", "user"]))
+            );
             // null claims are omitted just like JwtService.java
             assert!(!dec.jwt.payload.contains_key("nullv"));
         }
@@ -882,7 +893,10 @@ mod tests {
             )
             .unwrap();
         assert!(verified_compact.valid);
-        assert_eq!(verified_compact.signers[0].header.get("typ"), Some(&json!("JOSE")));
+        assert_eq!(
+            verified_compact.signers[0].header.get("typ"),
+            Some(&json!("JOSE"))
+        );
 
         // Add RSA + GOST signers onto Compact JWS, then verify all 3 signers
         let multi = svc

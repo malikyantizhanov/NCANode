@@ -71,7 +71,10 @@ pub enum NodeKind {
     Element(ElementData),
     Text(String),
     Comment(String),
-    ProcessingInstruction { target: String, data: Option<String> },
+    ProcessingInstruction {
+        target: String,
+        data: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -144,9 +147,9 @@ impl XmlDocument {
                     // Already validated by `validate_no_xxe_or_entities`; omitted in DOM/C14N.
                 }
                 Ok(Event::Start(e)) => {
-                    let parent = *stack
-                        .last()
-                        .ok_or_else(|| AppError::client("Cannot read XML: invalid element stack"))?;
+                    let parent = *stack.last().ok_or_else(|| {
+                        AppError::client("Cannot read XML: invalid element stack")
+                    })?;
                     let mut current_ns = ns_scopes.last().cloned().unwrap_or_default();
 
                     let tag_name_bytes = e.name();
@@ -250,12 +253,11 @@ impl XmlDocument {
                 Ok(Event::Text(t)) => {
                     let parent = *stack.last().unwrap();
                     if parent != doc.root_doc {
-                        let raw_s = std::str::from_utf8(t.as_ref()).map_err(|err| {
-                            AppError::Client {
+                        let raw_s =
+                            std::str::from_utf8(t.as_ref()).map_err(|err| AppError::Client {
                                 message: "Cannot read XML".to_string(),
                                 details: Some(err.to_string()),
-                            }
-                        })?;
+                            })?;
                         if !raw_s.is_empty() {
                             let s = unescape_text_value(raw_s)?;
                             doc.append_text(parent, &s);
@@ -265,12 +267,11 @@ impl XmlDocument {
                 Ok(Event::CData(c)) => {
                     let parent = *stack.last().unwrap();
                     if parent != doc.root_doc {
-                        let s = std::str::from_utf8(c.as_ref()).map_err(|err| {
-                            AppError::Client {
+                        let s =
+                            std::str::from_utf8(c.as_ref()).map_err(|err| AppError::Client {
                                 message: "Cannot read XML".to_string(),
                                 details: Some(err.to_string()),
-                            }
-                        })?;
+                            })?;
                         if !s.is_empty() {
                             doc.append_text(parent, s);
                         }
@@ -864,8 +865,9 @@ fn decode_entity_or_char_ref(ref_name: &str) -> Result<char, AppError> {
         "apos" => Ok('\''),
         _ if ref_name.starts_with("#x") || ref_name.starts_with("#X") => {
             let hex_str = &ref_name[2..];
-            let code = u32::from_str_radix(hex_str, 16)
-                .map_err(|_| AppError::client("Cannot read XML: invalid hex character reference"))?;
+            let code = u32::from_str_radix(hex_str, 16).map_err(|_| {
+                AppError::client("Cannot read XML: invalid hex character reference")
+            })?;
             char::from_u32(code)
                 .ok_or_else(|| AppError::client("Cannot read XML: invalid Unicode scalar value"))
         }

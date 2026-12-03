@@ -14,10 +14,10 @@ pub mod xmldsig;
 pub use alg::{
     DS_NS, SIGNED_PROPERTIES_TYPE, URI_DIGEST_GOST95, URI_DIGEST_GOST2015_256,
     URI_DIGEST_GOST2015_512, URI_DIGEST_SHA1_MORE, URI_DIGEST_SHA256, URI_SIGN_GOST2004,
-    URI_SIGN_GOST2015_256, URI_SIGN_GOST2015_512, URI_SIGN_RSA_SHA1, URI_SIGN_RSA_SHA256,
-    XADES_NS, XADES141_NS, XmlSignMethodUris, digest_alg_from_xml_uri,
-    get_digest_jca_name_by_xml_uri, get_hashing_algorithm_by_oid, get_sign_method_by_oid,
-    get_xades_tsp_imprint_digest, resolve_sign_method_and_alg, sign_alg_oid_from_xml_uri,
+    URI_SIGN_GOST2015_256, URI_SIGN_GOST2015_512, URI_SIGN_RSA_SHA1, URI_SIGN_RSA_SHA256, XADES_NS,
+    XADES141_NS, XmlSignMethodUris, digest_alg_from_xml_uri, get_digest_jca_name_by_xml_uri,
+    get_hashing_algorithm_by_oid, get_sign_method_by_oid, get_xades_tsp_imprint_digest,
+    resolve_sign_method_and_alg, sign_alg_oid_from_xml_uri,
 };
 pub use backend::{
     DefaultXmlBackend, SignerCertValidation, XmlBackend, check_xades_revocation,

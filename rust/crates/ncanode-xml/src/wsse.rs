@@ -11,9 +11,7 @@ use uuid::Uuid;
 
 use crate::alg::{DS_NS, digest_alg_from_xml_uri, resolve_sign_method_and_alg};
 use crate::backend::XmlBackend;
-use crate::c14n::{
-    ALGO_C14N_EXCL, C14nMode, canonicalize_subtree, dereference_and_transform,
-};
+use crate::c14n::{ALGO_C14N_EXCL, C14nMode, canonicalize_subtree, dereference_and_transform};
 use crate::dom::{NodeId, WSU_NS, XmlDocument};
 use crate::xades::{XmlVerifyResult, prepare_xml};
 use crate::xmldsig::{extract_x509_cert_from_signature, verify_xmldsig_signature_with_cert};
@@ -22,8 +20,7 @@ pub const SOAP11_NS: &str = "http://schemas.xmlsoap.org/soap/envelope/";
 pub const SOAP12_NS: &str = "http://www.w3.org/2003/05/soap-envelope";
 pub const WSSE_NS: &str =
     "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd";
-pub const WSSE_BASE64_BINARY: &str =
-    "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary";
+pub const WSSE_BASE64_BINARY: &str = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary";
 pub const WSSE_X509_V3: &str =
     "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-x509-token-profile-1.0#X509v3";
 
@@ -77,7 +74,8 @@ pub fn wsse_sign(options: &WsseSignOptions, backend: &dyn XmlBackend) -> Result<
         let el = doc
             .element(env_el)
             .ok_or_else(|| AppError::client("Invalid SOAP Envelope"))?;
-        if el.local_name != "Envelope" || (el.namespace_uri != SOAP11_NS && el.namespace_uri != SOAP12_NS)
+        if el.local_name != "Envelope"
+            || (el.namespace_uri != SOAP11_NS && el.namespace_uri != SOAP12_NS)
         {
             return Err(AppError::client(format!(
                 "Root element '{}:{}' ({}) is not a SOAP 1.1 or SOAP 1.2 Envelope",
@@ -93,15 +91,14 @@ pub fn wsse_sign(options: &WsseSignOptions, backend: &dyn XmlBackend) -> Result<
         .ok_or_else(|| AppError::client("SOAP Envelope does not contain a Body element"))?;
 
     // EnsureSOAP Header exists as direct child of Envelope (insert before Body if absent)
-    let header_el = if let Some(&existing_hdr) =
-        doc.child_elements_ns(env_el, &soap_ns, "Header").first()
-    {
-        existing_hdr
-    } else {
-        let hdr = doc.create_element(&soap_prefix, "Header", &soap_ns);
-        doc.prepend_child(env_el, hdr);
-        hdr
-    };
+    let header_el =
+        if let Some(&existing_hdr) = doc.child_elements_ns(env_el, &soap_ns, "Header").first() {
+            existing_hdr
+        } else {
+            let hdr = doc.create_element(&soap_prefix, "Header", &soap_ns);
+            doc.prepend_child(env_el, hdr);
+            hdr
+        };
 
     // Add wsu:Id="id-<uuid>" on SOAP Body
     let body_id = format!("id-{}", Uuid::new_v4());
@@ -277,8 +274,9 @@ pub fn wsse_verify(
     }
 
     let sig_el = sig_elems[0];
-    let cert = extract_wsse_signer_cert(&doc, env_el, sig_el, backend)
-        .ok_or_else(|| AppError::client("Cannot extract X.509 certificate from WSSE Security header"))?;
+    let cert = extract_wsse_signer_cert(&doc, env_el, sig_el, backend).ok_or_else(|| {
+        AppError::client("Cannot extract X.509 certificate from WSSE Security header")
+    })?;
 
     let cert_validation =
         backend.validate_signer_cert(&cert, validation_time, check_ocsp, check_crl)?;
@@ -314,7 +312,9 @@ fn extract_wsse_signer_cert(
 
     for str_el in str_nodes {
         // 1a. <wsse:KeyIdentifier>BASE64_CERT</wsse:KeyIdentifier>
-        if let Some(&ki_el) = doc.find_elements_ns(str_el, WSSE_NS, "KeyIdentifier").first()
+        if let Some(&ki_el) = doc
+            .find_elements_ns(str_el, WSSE_NS, "KeyIdentifier")
+            .first()
             && let Some(cert) = decode_b64_cert_from_node(doc, ki_el, backend)
         {
             return Some(cert);

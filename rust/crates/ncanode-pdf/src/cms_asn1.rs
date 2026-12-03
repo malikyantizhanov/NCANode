@@ -810,7 +810,8 @@ pub fn parse_cms_signed_data(cms_der: &[u8]) -> Result<ParsedCmsSignedData, AppE
                         // OtherRevocationInfoFormat ::= SEQUENCE { otherRevInfoFormat OID, otherRevInfo ANY }
                         if let Ok((oid_tlv, val_rem)) = read_tlv(r_tlv.value)
                             && oid_tlv.tag == 0x06
-                            && decode_oid(oid_tlv.value).ok().as_deref() == Some("1.3.6.1.5.5.7.16.2")
+                            && decode_oid(oid_tlv.value).ok().as_deref()
+                                == Some("1.3.6.1.5.5.7.16.2")
                             && let Ok((any_tlv, _)) = read_tlv(val_rem)
                         {
                             ocsps_der.push(any_tlv.full.to_vec());
@@ -894,7 +895,9 @@ fn parse_signer_info(bytes: &[u8]) -> Result<ParsedCmsSigner, AppError> {
 
     let (sig_oct_tlv, after_sig) = read_tlv(after_sig_alg)?;
     if sig_oct_tlv.tag != 0x04 {
-        return Err(AppError::client("Invalid SignerInfo signature OCTET STRING"));
+        return Err(AppError::client(
+            "Invalid SignerInfo signature OCTET STRING",
+        ));
     }
     let signature = sig_oct_tlv.value.to_vec();
     rem = after_sig;
@@ -989,7 +992,10 @@ fn parse_signed_attributes(
                     && let Ok((first_el, rest_el)) = read_tlv(ess_seq.value)
                 {
                     if first_el.tag == 0x04 {
-                        *scv2_out = Some(("2.16.840.1.101.3.4.2.1".to_string(), first_el.value.to_vec()));
+                        *scv2_out = Some((
+                            "2.16.840.1.101.3.4.2.1".to_string(),
+                            first_el.value.to_vec(),
+                        ));
                     } else if first_el.tag == 0x30
                         && let Ok((h_oid_tlv, _)) = read_tlv(first_el.value)
                         && h_oid_tlv.tag == 0x06
@@ -1327,10 +1333,7 @@ impl EcCurveFp {
         let two_s1_j = (BigUint::from(2u32) * &s1 * &j) % &self.p;
         let y3 = self.sub_mod(&((&r * v_minus_x3) % &self.p), &two_s1_j);
         let z1_plus_z2 = (&p1.z + &p2.z) % &self.p;
-        let z_term = self.sub_mod(
-            &self.sub_mod(&(&z1_plus_z2 * &z1_plus_z2), &z1z1),
-            &z2z2,
-        );
+        let z_term = self.sub_mod(&self.sub_mod(&(&z1_plus_z2 * &z1_plus_z2), &z1z1), &z2z2);
         let z3 = (z_term * h) % &self.p;
         JacPoint {
             x: x3,
@@ -1507,7 +1510,9 @@ pub fn parse_rfc3161_token(token_der: &[u8]) -> Result<ParsedTspToken, AppError>
 
     let cms = parse_cms_signed_data(trimmed)?;
     if cms.encap_content_type != "1.2.840.113549.1.9.16.1.4" {
-        return Err(AppError::client("TimeStampToken encapContentInfo is not id-ct-TSTInfo"));
+        return Err(AppError::client(
+            "TimeStampToken encapContentInfo is not id-ct-TSTInfo",
+        ));
     }
     let tst_bytes = cms
         .encap_content
@@ -1955,14 +1960,13 @@ where
         unsigned_attrs_implicit = der_tlv(0xa1, &tsp_attr);
     }
 
-    let alg_id_digest = der_tlv(0x30, &[encode_oid_tlv(digest_oid)?, vec![0x05, 0x00]].concat());
+    let alg_id_digest = der_tlv(
+        0x30,
+        &[encode_oid_tlv(digest_oid)?, vec![0x05, 0x00]].concat(),
+    );
     let alg_id_sig = der_tlv(
         0x30,
-        &[
-            encode_oid_tlv(&signer_cert.sign_alg_oid)?,
-            vec![0x05, 0x00],
-        ]
-        .concat(),
+        &[encode_oid_tlv(&signer_cert.sign_alg_oid)?, vec![0x05, 0x00]].concat(),
     );
 
     // IssuerAndSerialNumber

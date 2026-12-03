@@ -175,9 +175,7 @@ impl AdesVerifier {
         }
 
         // 3. Online OCSP statuses
-        if check_ocsp
-            && let Some(ref statuses) = signer.ocsp_status
-        {
+        if check_ocsp && let Some(ref statuses) = signer.ocsp_status {
             for st in statuses {
                 match st.result {
                     OcspResult::REVOKED => {
@@ -196,9 +194,7 @@ impl AdesVerifier {
         }
 
         // 4. Online CRL status
-        if check_crl
-            && let Some(ref crl_st) = signer.crl_status
-        {
+        if check_crl && let Some(ref crl_st) = signer.crl_status {
             match crl_st.result {
                 CrlResult::REVOKED => {
                     if crl_st
@@ -281,9 +277,7 @@ impl AdesVerifier {
             return report(
                 AdesValidationStatus::INDETERMINATE,
                 Some(AdesSubIndication::OUT_OF_BOUNDS_NO_POE),
-                format!(
-                    "Signer certificate outside its validity period at {best_signature_time}"
-                ),
+                format!("Signer certificate outside its validity period at {best_signature_time}"),
             );
         }
 
@@ -307,9 +301,7 @@ impl AdesVerifier {
             ),
             RevocationOutcome::RevokedAfterSigning
             | RevocationOutcome::Good
-            | RevocationOutcome::Skipped => {
-                report(AdesValidationStatus::VALID, None, "OK")
-            }
+            | RevocationOutcome::Skipped => report(AdesValidationStatus::VALID, None, "OK"),
             RevocationOutcome::Missing => report(
                 AdesValidationStatus::INDETERMINATE,
                 Some(AdesSubIndication::REVOCATION_DATA_MISSING),

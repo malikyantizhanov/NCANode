@@ -602,8 +602,13 @@ pub fn parse_cert_any(raw: &[u8]) -> Result<ParsedCert, AppError> {
 pub fn detect_gost2015_sign_oid_from_spki(spki_der: &[u8]) -> &'static str {
     // OID 1.2.398.3.10.1.1.2.3.1 = 2a 83 0e 03 0a 01 01 02 03 01
     // OID 1.2.398.3.10.1.1.2.2 (256-bit pubkey/curve) = 2a 83 0e 03 0a 01 01 02 02
-    const OID_2015_256_SIG: &[u8] = &[0x06, 0x0a, 0x2a, 0x83, 0x0e, 0x03, 0x0a, 0x01, 0x01, 0x02, 0x03, 0x01];
-    if spki_der.windows(OID_2015_256_SIG.len()).any(|w| w == OID_2015_256_SIG) {
+    const OID_2015_256_SIG: &[u8] = &[
+        0x06, 0x0a, 0x2a, 0x83, 0x0e, 0x03, 0x0a, 0x01, 0x01, 0x02, 0x03, 0x01,
+    ];
+    if spki_der
+        .windows(OID_2015_256_SIG.len())
+        .any(|w| w == OID_2015_256_SIG)
+    {
         return "1.2.398.3.10.1.1.2.3.1";
     }
     // Check BIT STRING public key size: 256-bit uncompressed GOST point is ~66-70 bytes, 512-bit is ~130-134 bytes

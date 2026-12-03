@@ -17,12 +17,12 @@ pub use ades::{AdesVerifier, EmbeddedRevocation};
 pub use ca::{CaService, CaServiceConfig};
 pub use cert::{CertificateService, SbaSignResult, ValidatedCertificate, X509VerificationResult};
 pub use crl::{
-    CrlFileKey, CrlHeader, CrlIndex, CrlReason, CrlResult, CrlService, CrlServiceConfig,
-    CrlStatus, CrlTierConfig, ParsedCrl, RevokedEntry,
+    CrlFileKey, CrlHeader, CrlIndex, CrlReason, CrlResult, CrlService, CrlServiceConfig, CrlStatus,
+    CrlTierConfig, ParsedCrl, RevokedEntry,
 };
 pub use crypto::{
-    CryptoProvider, KalkanCryptoProvider, hashing_algorithm_by_oid,
-    tsp_hash_algorithm_by_sign_oid, xades_tsp_imprint_digest_by_sign_oid,
+    CryptoProvider, KalkanCryptoProvider, hashing_algorithm_by_oid, tsp_hash_algorithm_by_sign_oid,
+    xades_tsp_imprint_digest_by_sign_oid,
 };
 pub use http::{
     HttpClientConfig, MAX_CRL_DOWNLOAD_BYTES, MAX_HTTP_RESPONSE_BYTES, PkiHttpClient,

@@ -197,7 +197,12 @@ impl DigestAlg {
     pub fn block_len(self) -> usize {
         match self {
             Self::Gost95 => 32,
-            Self::Md5 | Self::Sha1 | Self::Sha224 | Self::Sha256 | Self::Gost2015_256 | Self::Gost2015_512 => 64,
+            Self::Md5
+            | Self::Sha1
+            | Self::Sha224
+            | Self::Sha256
+            | Self::Gost2015_256
+            | Self::Gost2015_512 => 64,
             Self::Sha384 | Self::Sha512 => 128,
         }
     }
@@ -326,27 +331,35 @@ impl SignAlg {
 
     pub fn from_oid_or_name(s: &str) -> Option<Self> {
         match s.trim() {
-            oids::SHA1_WITH_RSA | "SHA1WithRSAEncryption" | "SHA1withRSA" | xml_uris::RSA_SHA1 | xml_uris::RSA_SHA1_W3C => {
-                Some(Self::RsaSha1)
-            }
-            oids::SHA256_WITH_RSA | "SHA256WithRSAEncryption" | "SHA256withRSA" | xml_uris::RSA_SHA256 => {
-                Some(Self::RsaSha256)
-            }
-            oids::SHA384_WITH_RSA | "SHA384WithRSAEncryption" | "SHA384withRSA" | xml_uris::RSA_SHA384 => {
-                Some(Self::RsaSha384)
-            }
-            oids::SHA512_WITH_RSA | "SHA512WithRSAEncryption" | "SHA512withRSA" | xml_uris::RSA_SHA512 => {
-                Some(Self::RsaSha512)
-            }
-            oids::ECDSA_WITH_SHA256 | "SHA256withECDSA" | "SHA256WITHECDSA" | xml_uris::ECDSA_SHA256 => {
-                Some(Self::EcdsaP256Sha256)
-            }
-            oids::ECDSA_WITH_SHA384 | "SHA384withECDSA" | "SHA384WITHECDSA" | xml_uris::ECDSA_SHA384 => {
-                Some(Self::EcdsaP384Sha384)
-            }
-            oids::ECDSA_WITH_SHA512 | "SHA512withECDSA" | "SHA512WITHECDSA" | xml_uris::ECDSA_SHA512 => {
-                Some(Self::EcdsaP521Sha512)
-            }
+            oids::SHA1_WITH_RSA
+            | "SHA1WithRSAEncryption"
+            | "SHA1withRSA"
+            | xml_uris::RSA_SHA1
+            | xml_uris::RSA_SHA1_W3C => Some(Self::RsaSha1),
+            oids::SHA256_WITH_RSA
+            | "SHA256WithRSAEncryption"
+            | "SHA256withRSA"
+            | xml_uris::RSA_SHA256 => Some(Self::RsaSha256),
+            oids::SHA384_WITH_RSA
+            | "SHA384WithRSAEncryption"
+            | "SHA384withRSA"
+            | xml_uris::RSA_SHA384 => Some(Self::RsaSha384),
+            oids::SHA512_WITH_RSA
+            | "SHA512WithRSAEncryption"
+            | "SHA512withRSA"
+            | xml_uris::RSA_SHA512 => Some(Self::RsaSha512),
+            oids::ECDSA_WITH_SHA256
+            | "SHA256withECDSA"
+            | "SHA256WITHECDSA"
+            | xml_uris::ECDSA_SHA256 => Some(Self::EcdsaP256Sha256),
+            oids::ECDSA_WITH_SHA384
+            | "SHA384withECDSA"
+            | "SHA384WITHECDSA"
+            | xml_uris::ECDSA_SHA384 => Some(Self::EcdsaP384Sha384),
+            oids::ECDSA_WITH_SHA512
+            | "SHA512withECDSA"
+            | "SHA512WITHECDSA"
+            | xml_uris::ECDSA_SHA512 => Some(Self::EcdsaP521Sha512),
             oids::GOST34311_95_WITH_GOST34310_2004
             | oids::GOST34310_2004_KEY
             | oids::GAMMA_GOSTR3411_94_WITH_GOSTR34310_2004
@@ -389,8 +402,9 @@ pub fn sig_alg_name_from_oid(oid: &str) -> String {
         | oids::GOST34310_2004_KEY
         | oids::GAMMA_GOSTR3411_94_WITH_GOSTR34310_2004
         | oids::GAMMA_GOSTR34310_2004_KEY => "ECGOST34310".to_string(),
-        oids::CRYPTOPRO_GOSTR3411_94_WITH_GOSTR3410_2001
-        | oids::CRYPTOPRO_GOSTR3410_2001_KEY => "ECGOST3410".to_string(),
+        oids::CRYPTOPRO_GOSTR3411_94_WITH_GOSTR3410_2001 | oids::CRYPTOPRO_GOSTR3410_2001_KEY => {
+            "ECGOST3410".to_string()
+        }
         oids::GOST3411_2015_WITH_GOST3410_2015_256 | oids::GOST3410_2015_256_KEY => {
             "ECGOST3410-2015-256".to_string()
         }
@@ -407,14 +421,12 @@ pub fn get_sign_method_by_oid(oid: &str) -> (&'static str, &'static str) {
     match oid {
         oids::SHA1_WITH_RSA => (xml_uris::RSA_SHA1, xml_uris::SHA1_MORE),
         oids::SHA256_WITH_RSA => (xml_uris::RSA_SHA256, xml_uris::SHA256),
-        oids::GOST3411_2015_WITH_GOST3410_2015_512 | oids::GOST3410_2015_512_KEY => (
-            xml_uris::GOST2015_512_SIGN,
-            xml_uris::GOST2015_512_DIGEST,
-        ),
-        oids::GOST3411_2015_WITH_GOST3410_2015_256 | oids::GOST3410_2015_256_KEY => (
-            xml_uris::GOST2015_256_SIGN,
-            xml_uris::GOST2015_256_DIGEST,
-        ),
+        oids::GOST3411_2015_WITH_GOST3410_2015_512 | oids::GOST3410_2015_512_KEY => {
+            (xml_uris::GOST2015_512_SIGN, xml_uris::GOST2015_512_DIGEST)
+        }
+        oids::GOST3411_2015_WITH_GOST3410_2015_256 | oids::GOST3410_2015_256_KEY => {
+            (xml_uris::GOST2015_256_SIGN, xml_uris::GOST2015_256_DIGEST)
+        }
         _ => (xml_uris::GOST2004_SIGN, xml_uris::GOST2004_DIGEST),
     }
 }

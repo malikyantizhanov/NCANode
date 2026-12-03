@@ -18,7 +18,10 @@ const EXT_EXTENDED_KEY_USAGE: &str = "2.5.29.37";
 /// Parses a Base64-encoded X.509 certificate (either Base64 of DER or Base64 of PEM,
 /// matching `CertificateWrapper.fromBase64`).
 pub fn parse_x509_base64(encoded_cert: &str) -> Result<ParsedCert, AppError> {
-    let cleaned: String = encoded_cert.chars().filter(|c| !c.is_whitespace()).collect();
+    let cleaned: String = encoded_cert
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .collect();
     if cleaned.is_empty() {
         return Err(AppError::client("Empty Base64 certificate"));
     }
@@ -72,13 +75,17 @@ pub fn parse_x509_der(der: &[u8]) -> Result<ParsedCert, AppError> {
     let cert_elem = asn1::parse_single(der)
         .map_err(|e| AppError::client(format!("Invalid X.509 DER certificate: {e}")))?;
     if cert_elem.tag != 0x30 {
-        return Err(AppError::client("X.509 certificate must be an ASN.1 SEQUENCE"));
+        return Err(AppError::client(
+            "X.509 certificate must be an ASN.1 SEQUENCE",
+        ));
     }
     let cert_parts = cert_elem
         .children()
         .map_err(|e| AppError::client(format!("Invalid X.509 Certificate sequence: {e}")))?;
     if cert_parts.len() != 3 {
-        return Err(AppError::client("X.509 Certificate must contain 3 elements"));
+        return Err(AppError::client(
+            "X.509 Certificate must contain 3 elements",
+        ));
     }
 
     let tbs_elem = &cert_parts[0];
@@ -117,7 +124,9 @@ pub fn parse_x509_der(der: &[u8]) -> Result<ParsedCert, AppError> {
 
     // 2. tbs signature AlgorithmIdentifier (skip; outer signatureAlgorithm is authoritative for getSigAlgOID)
     if tbs_items[idx].tag != 0x30 {
-        return Err(AppError::client("Invalid TBSCertificate signature AlgorithmIdentifier"));
+        return Err(AppError::client(
+            "Invalid TBSCertificate signature AlgorithmIdentifier",
+        ));
     }
     idx += 1;
 
@@ -135,7 +144,9 @@ pub fn parse_x509_der(der: &[u8]) -> Result<ParsedCert, AppError> {
         .children()
         .map_err(|e| AppError::client(format!("Invalid X.509 Validity: {e}")))?;
     if validity_items.len() != 2 {
-        return Err(AppError::client("X.509 Validity must have notBefore and notAfter"));
+        return Err(AppError::client(
+            "X.509 Validity must have notBefore and notAfter",
+        ));
     }
     let not_before = validity_items[0]
         .as_time()

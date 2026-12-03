@@ -25,28 +25,27 @@ pub fn parse_pkcs8_private_key(
     pkcs8_der: &[u8],
     cert_sign_alg_oid: Option<&str>,
 ) -> Result<PrivateKeyMaterial, AppError> {
-    let pki = asn1::parse_single(pkcs8_der).map_err(|_| {
-        AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY)
-    })?;
-    let parts = pki.children().map_err(|_| {
-        AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY)
-    })?;
+    let pki = asn1::parse_single(pkcs8_der)
+        .map_err(|_| AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY))?;
+    let parts = pki
+        .children()
+        .map_err(|_| AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY))?;
     if parts.len() < 3 {
         return Err(AppError::key(
             ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY,
         ));
     }
-    let alg_items = parts[1].children().map_err(|_| {
-        AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY)
-    })?;
+    let alg_items = parts[1]
+        .children()
+        .map_err(|_| AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY))?;
     if alg_items.is_empty() {
         return Err(AppError::key(
             ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY,
         ));
     }
-    let key_oid = alg_items[0].as_oid().map_err(|_| {
-        AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY)
-    })?;
+    let key_oid = alg_items[0]
+        .as_oid()
+        .map_err(|_| AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY))?;
 
     match key_oid.as_str() {
         oids::RSA_ENCRYPTION
@@ -227,14 +226,10 @@ pub fn sign_digest_with_alg(
         SignAlg::Gost2004 | SignAlg::Gost2015_256 | SignAlg::Gost2015_512 => {
             let (curve, d) = extract_gost_private(key, alg)?;
             if alg == SignAlg::Gost2015_512 && curve.n.bits() < 505 {
-                return Err(AppError::client(
-                    "Key too weak for ECGOST3410-2015-512",
-                ));
+                return Err(AppError::client("Key too weak for ECGOST3410-2015-512"));
             }
             if alg == SignAlg::Gost2015_256 && curve.n.bits() > 256 {
-                return Err(AppError::client(
-                    "Key out of range for ECGOST3410-2015-256",
-                ));
+                return Err(AppError::client("Key out of range for ECGOST3410-2015-256"));
             }
             gost_sign_digest(&curve, &d, digest_bytes)
         }
@@ -278,8 +273,9 @@ pub fn verify_data(
         _ => {}
     }
 
-    let alg = SignAlg::from_oid_or_name(trimmed)
-        .ok_or_else(|| AppError::client(format!("Unsupported signature algorithm: {sign_alg_oid}")))?;
+    let alg = SignAlg::from_oid_or_name(trimmed).ok_or_else(|| {
+        AppError::client(format!("Unsupported signature algorithm: {sign_alg_oid}"))
+    })?;
     let hash = digest(alg.digest_alg(), data)?;
     verify_digest(spki_der, alg, &hash, signature)
 }
@@ -503,7 +499,9 @@ pub fn ecdsa_der_to_p1363(der_sig: &[u8], coord_len: usize) -> Result<Vec<u8>, A
             .map_err(|e| AppError::client(format!("Invalid ECDSA s: {e}")))?,
     );
     if r.len() > coord_len || s.len() > coord_len {
-        return Err(AppError::client("ECDSA integer exceeds curve coordinate size"));
+        return Err(AppError::client(
+            "ECDSA integer exceeds curve coordinate size",
+        ));
     }
     let mut out = vec![0u8; coord_len * 2];
     out[coord_len - r.len()..coord_len].copy_from_slice(r);
@@ -592,21 +590,20 @@ fn decode_rsa_spki(spki_der: &[u8]) -> Result<RsaPublicKey, AppError> {
 }
 
 fn decode_rsa_pkcs1_private(pkcs1_der: &[u8]) -> Result<RsaPrivateKey, AppError> {
-    let seq = asn1::parse_single(pkcs1_der).map_err(|_| {
-        AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY)
-    })?;
-    let items = seq.children().map_err(|_| {
-        AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY)
-    })?;
+    let seq = asn1::parse_single(pkcs1_der)
+        .map_err(|_| AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY))?;
+    let items = seq
+        .children()
+        .map_err(|_| AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY))?;
     if items.len() < 6 {
         return Err(AppError::key(
             ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY,
         ));
     }
     let to_uint = |idx: usize| -> Result<RsaBigUint, AppError> {
-        let b = items[idx].as_integer_bytes().map_err(|_| {
-            AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY)
-        })?;
+        let b = items[idx]
+            .as_integer_bytes()
+            .map_err(|_| AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY))?;
         Ok(RsaBigUint::from_bytes_be(strip_leading_zeros(b)))
     };
     let n = to_uint(1)?;
@@ -614,9 +611,8 @@ fn decode_rsa_pkcs1_private(pkcs1_der: &[u8]) -> Result<RsaPrivateKey, AppError>
     let d = to_uint(3)?;
     let p = to_uint(4)?;
     let q = to_uint(5)?;
-    let priv_key = RsaPrivateKey::from_components(n, e, d, vec![p, q]).map_err(|_| {
-        AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY)
-    })?;
+    let priv_key = RsaPrivateKey::from_components(n, e, d, vec![p, q])
+        .map_err(|_| AppError::key(ncanode_types::messages::KEY_CANT_EXTRACT_PRIVATE_KEY))?;
     Ok(priv_key)
 }
 
@@ -635,7 +631,10 @@ fn extract_rsa_private(key: &PrivateKeyMaterial) -> Result<RsaPrivateKey, AppErr
     ))
 }
 
-fn extract_ec_scalar_bytes(key: &PrivateKeyMaterial, expected_len: usize) -> Result<Vec<u8>, AppError> {
+fn extract_ec_scalar_bytes(
+    key: &PrivateKeyMaterial,
+    expected_len: usize,
+) -> Result<Vec<u8>, AppError> {
     if key.key_bytes.len() == expected_len {
         return Ok(key.key_bytes.clone());
     }

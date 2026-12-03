@@ -238,7 +238,9 @@ fn parse_raw_http_response(raw: &[u8]) -> Result<RawHttpResponse, String> {
         .ok_or_else(|| "malformed HTTP response: missing header terminator".to_string())?;
     let head_str = std::str::from_utf8(&raw[..split_pos]).map_err(|e| e.to_string())?;
     let mut lines = head_str.split("\r\n");
-    let status_line = lines.next().ok_or_else(|| "empty status line".to_string())?;
+    let status_line = lines
+        .next()
+        .ok_or_else(|| "empty status line".to_string())?;
     let mut parts = status_line.split_whitespace();
     let _http_ver = parts.next();
     let status: u16 = parts

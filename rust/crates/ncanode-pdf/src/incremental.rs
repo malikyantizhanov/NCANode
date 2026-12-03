@@ -35,7 +35,9 @@ pub fn load_pdf_document(pdf_bytes: &[u8]) -> Result<Document, AppError> {
         return Err(AppError::server("Error processing PDF: Invalid PDF header"));
     }
     if !pdf_bytes.windows(5).any(|w| w == b"%%EOF") {
-        return Err(AppError::server("Error processing PDF: Missing %%EOF marker"));
+        return Err(AppError::server(
+            "Error processing PDF: Missing %%EOF marker",
+        ));
     }
     Document::load_mem(pdf_bytes)
         .map_err(|e| AppError::server(format!("Error processing PDF: {e}")))
@@ -101,7 +103,12 @@ fn extract_signatures_from_doc(
     }
 
     // Sort by end of signed revision (b1 + l1), then contents offset (l0) -> exact revision order
-    extracted.sort_by_key(|s| (s.byte_range[2].saturating_add(s.byte_range[3]), s.byte_range[1]));
+    extracted.sort_by_key(|s| {
+        (
+            s.byte_range[2].saturating_add(s.byte_range[3]),
+            s.byte_range[1],
+        )
+    });
     Ok(extracted)
 }
 
@@ -154,8 +161,7 @@ fn parse_signature_dictionary(
         .and_then(|o| resolve_object(doc, o).as_name_str().ok())
         .map(str::to_string);
 
-    let kind = if type_name == Some("DocTimeStamp")
-        || sub_filter.as_deref() == Some("ETSI.RFC3161")
+    let kind = if type_name == Some("DocTimeStamp") || sub_filter.as_deref() == Some("ETSI.RFC3161")
     {
         PdfSigKind::DocTimeStamp
     } else {
@@ -399,8 +405,14 @@ pub fn parse_pdf_date(raw: &str) -> Option<DateTime<Utc>> {
     let month: u32 = dt_part.get(4..6).and_then(|x| x.parse().ok()).unwrap_or(1);
     let day: u32 = dt_part.get(6..8).and_then(|x| x.parse().ok()).unwrap_or(1);
     let hour: u32 = dt_part.get(8..10).and_then(|x| x.parse().ok()).unwrap_or(0);
-    let min: u32 = dt_part.get(10..12).and_then(|x| x.parse().ok()).unwrap_or(0);
-    let sec: u32 = dt_part.get(12..14).and_then(|x| x.parse().ok()).unwrap_or(0);
+    let min: u32 = dt_part
+        .get(10..12)
+        .and_then(|x| x.parse().ok())
+        .unwrap_or(0);
+    let sec: u32 = dt_part
+        .get(12..14)
+        .and_then(|x| x.parse().ok())
+        .unwrap_or(0);
 
     let date = NaiveDate::from_ymd_opt(year, month, day)?;
     let time = NaiveTime::from_hms_opt(hour, min, sec)?;
@@ -543,7 +555,10 @@ where
             Object::Integer(0),
         ]),
     );
-    updated_objects.insert(form_xobj_id.0, Object::Stream(Stream::new(form_dict, Vec::new())));
+    updated_objects.insert(
+        form_xobj_id.0,
+        Object::Stream(Stream::new(form_dict, Vec::new())),
+    );
 
     // 2. Signature Widget Annotation (/FT /Sig /Subtype /Widget)
     let mut ap_dict = Dictionary::new();
@@ -556,7 +571,10 @@ where
     widget_dict.set("F", Object::Integer(132));
     widget_dict.set(
         "T",
-        Object::String(format!("Signature{sig_index}").into_bytes(), StringFormat::Literal),
+        Object::String(
+            format!("Signature{sig_index}").into_bytes(),
+            StringFormat::Literal,
+        ),
     );
     widget_dict.set("V", Object::Reference(sig_dict_id));
     widget_dict.set("P", Object::Reference(first_page_id));
@@ -652,12 +670,8 @@ where
     for obj_num in all_ids {
         offsets.insert(obj_num, out.len());
         if obj_num == sig_dict_id.0 {
-            let positions = write_signature_dict_object(
-                &mut out,
-                sig_dict_id.0,
-                spec,
-                reserved_contents_bytes,
-            );
+            let positions =
+                write_signature_dict_object(&mut out, sig_dict_id.0, spec, reserved_contents_bytes);
             br_placeholder_pos = positions.0;
             br_placeholder_len = positions.1;
             contents_lt_pos = positions.2;
@@ -749,9 +763,27 @@ pub fn append_dss_revision(
     if let Ok(existing_dss_obj) = catalog_dict.get(b"DSS")
         && let Ok(existing_dss) = resolve_dict(&doc, existing_dss_obj)
     {
-        seed_existing_streams(&doc, existing_dss, b"Certs", &mut cert_stream_map, &mut global_certs);
-        seed_existing_streams(&doc, existing_dss, b"CRLs", &mut crl_stream_map, &mut global_crls);
-        seed_existing_streams(&doc, existing_dss, b"OCSPs", &mut ocsp_stream_map, &mut global_ocsps);
+        seed_existing_streams(
+            &doc,
+            existing_dss,
+            b"Certs",
+            &mut cert_stream_map,
+            &mut global_certs,
+        );
+        seed_existing_streams(
+            &doc,
+            existing_dss,
+            b"CRLs",
+            &mut crl_stream_map,
+            &mut global_crls,
+        );
+        seed_existing_streams(
+            &doc,
+            existing_dss,
+            b"OCSPs",
+            &mut ocsp_stream_map,
+            &mut global_ocsps,
+        );
         if let Ok(existing_vri_obj) = existing_dss.get(b"VRI")
             && let Ok(existing_vri) = resolve_dict(&doc, existing_vri_obj)
         {

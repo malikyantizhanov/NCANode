@@ -65,3 +65,16 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 lto = "thin"
 codegen-units = 1
 strip = "symbols"
+
+# Keep debug `cargo test` fast for 512-bit GOST/RSA big-integer arithmetic
+[profile.dev.package.num-bigint]
+opt-level = 3
+
+[profile.dev.package.num-bigint-dig]
+opt-level = 3
+
+[profile.dev.package.rsa]
+opt-level = 3
+
+[profile.dev.package.ncanode-kalkan]
+opt-level = 2

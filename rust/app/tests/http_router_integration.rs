@@ -144,11 +144,7 @@ impl ServiceBackend for MockServiceBackend {
             best_signature_time: Some(at),
             status: Some(AdesValidationStatus::VALID),
             sub_indication: None,
-            message: Some(format!(
-                "ocsp={},crl={}",
-                req.check_ocsp(),
-                req.check_crl()
-            )),
+            message: Some(format!("ocsp={},crl={}", req.check_ocsp(), req.check_crl())),
         };
         ready_res(Ok(CmsVerificationResponse::ok(true, vec![signer])))
     }
@@ -448,11 +444,11 @@ async fn all_20_post_routes_serve_valid_responses_with_fixed_clock() {
         .unwrap();
     assert_eq!(r.status, 200);
     let cv: CmsVerificationResponse = r.json().unwrap();
+    assert_eq!(cv.signers[0].message.as_deref(), Some("ocsp=true,crl=true"));
     assert_eq!(
-        cv.signers[0].message.as_deref(),
-        Some("ocsp=true,crl=true")
+        cv.signers[0].best_signature_time,
+        Some(fixed_validation_time())
     );
-    assert_eq!(cv.signers[0].best_signature_time, Some(fixed_validation_time()));
 
     let r = server
         .post_json("/cms/extract", &json!({ "cms": "MII" }))
@@ -512,7 +508,10 @@ async fn all_20_post_routes_serve_valid_responses_with_fixed_clock() {
     assert_eq!(r.json::<JwtEncodeResponse>().unwrap().jwt, "hdr.pld.sig");
 
     let r = server
-        .post_json("/jwt/decode", &json!({ "jwt": "hdr.pld.sig", "key": "cert" }))
+        .post_json(
+            "/jwt/decode",
+            &json!({ "jwt": "hdr.pld.sig", "key": "cert" }),
+        )
         .await
         .unwrap();
     assert_eq!(r.status, 200);
@@ -544,7 +543,13 @@ async fn all_20_post_routes_serve_valid_responses_with_fixed_clock() {
         .await
         .unwrap();
     assert_eq!(r.status, 200);
-    assert_eq!(r.json::<Value>().unwrap()["jws"]["signatures"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        r.json::<Value>().unwrap()["jws"]["signatures"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
 
     let r = server
         .post_json("/jws/verify", &json!({ "jws": { "signatures": [] } }))
@@ -563,7 +568,10 @@ async fn all_20_post_routes_serve_valid_responses_with_fixed_clock() {
     assert_eq!(r.status, 200);
 
     let r = server
-        .post_json("/pdf/extend", &json!({ "pdf": "JVBERg==", "padesLevel": "LT" }))
+        .post_json(
+            "/pdf/extend",
+            &json!({ "pdf": "JVBERg==", "padesLevel": "LT" }),
+        )
         .await
         .unwrap();
     assert_eq!(r.status, 200);
@@ -703,7 +711,11 @@ async fn validation_json_rejection_debug_details_max_len_warmup_and_cors() {
         .unwrap();
     assert_eq!(srv_err_dbg.status, 500);
     assert_eq!(
-        srv_err_dbg.json::<ErrorResponse>().unwrap().details.as_deref(),
+        srv_err_dbg
+            .json::<ErrorResponse>()
+            .unwrap()
+            .details
+            .as_deref(),
         Some("simulated TSP IO error")
     );
 
@@ -735,7 +747,10 @@ async fn validation_json_rejection_debug_details_max_len_warmup_and_cors() {
         "/jws/verify",
         "/pdf/verify",
     ] {
-        let r = server_cold.post_json(verify_path, &json!({})).await.unwrap();
+        let r = server_cold
+            .post_json(verify_path, &json!({}))
+            .await
+            .unwrap();
         assert_eq!(r.status, 503, "expected 503 warmup on {verify_path}");
         assert_eq!(
             r.json::<ErrorResponse>().unwrap().message,

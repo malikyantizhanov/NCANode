@@ -145,9 +145,7 @@ pub fn extract_x509_cert_from_signature(
     if b64.is_empty() {
         return None;
     }
-    let der = base64::engine::general_purpose::STANDARD
-        .decode(b64)
-        .ok()?;
+    let der = base64::engine::general_purpose::STANDARD.decode(b64).ok()?;
     backend.parse_x509_der(&der).ok()
 }
 

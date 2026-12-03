@@ -209,7 +209,10 @@ impl CertificateService {
                 push_distinct_bytes(&mut ocsps_der, o);
             }
         } else {
-            for c in self.crl_service.get_encoded_crls_for(&signer.issuer_dn_der)? {
+            for c in self
+                .crl_service
+                .get_encoded_crls_for(&signer.issuer_dn_der)?
+            {
                 push_distinct_bytes(&mut crls_der, c);
             }
         }
@@ -266,7 +269,9 @@ impl CertificateService {
             let cleaned: String = cert_b64.chars().filter(|c| !c.is_whitespace()).collect();
             let decoded = base64::engine::general_purpose::STANDARD
                 .decode(&cleaned)
-                .map_err(|e| AppError::server(format!("Invalid Base64 certificate at [{i}]: {e}")))?;
+                .map_err(|e| {
+                    AppError::server(format!("Invalid Base64 certificate at [{i}]: {e}"))
+                })?;
 
             let Ok(cert) = self.crypto.parse_x509_pem_or_der(&decoded) else {
                 message = messages::cert_invalid(i);

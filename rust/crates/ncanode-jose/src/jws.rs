@@ -82,7 +82,7 @@ pub fn add_jws_signers(
                 _ => {
                     return Err(AppError::client(
                         "payload must be specified for detached JWS",
-                    ))
+                    ));
                 }
             };
             let bytes = serde_json::to_vec(payload)
@@ -146,7 +146,7 @@ pub fn verify_jws(
                 _ => {
                     return Err(AppError::client(
                         "payload must be specified for detached JWS",
-                    ))
+                    ));
                 }
             };
             let bytes = serde_json::to_vec(payload)
@@ -167,9 +167,7 @@ pub fn verify_jws(
             .get("x5c")
             .and_then(Value::as_array)
             .filter(|arr| !arr.is_empty())
-            .ok_or_else(|| {
-                AppError::client("Signature protected header has no x5c certificate")
-            })?;
+            .ok_or_else(|| AppError::client("Signature protected header has no x5c certificate"))?;
 
         let mut x5c_certs: Vec<ParsedCert> = Vec::with_capacity(x5c.len());
         for (idx, cert_node) in x5c.iter().enumerate() {
@@ -248,7 +246,10 @@ pub fn jws_to_compact(jws: &Value) -> Result<String, AppError> {
     }
     let sig = &env.signatures[0];
     let payload = env.payload_b64.as_deref().unwrap_or("");
-    Ok(format!("{}.{}.{}", sig.protected_b64, payload, sig.signature_b64))
+    Ok(format!(
+        "{}.{}.{}",
+        sig.protected_b64, payload, sig.signature_b64
+    ))
 }
 
 fn sign_one(

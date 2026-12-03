@@ -190,14 +190,9 @@ pub fn validate_tsp_response(
     if let Some(ref details) = resp.details {
         if let Some(exp_nonce) = expected_nonce_bytes {
             let exp_norm = normalize_serial_bytes(exp_nonce);
-            let act_norm = details
-                .nonce_bytes
-                .as_deref()
-                .map(normalize_serial_bytes);
+            let act_norm = details.nonce_bytes.as_deref().map(normalize_serial_bytes);
             if act_norm != Some(exp_norm) {
-                return Err(AppError::server(
-                    "TSP response contains wrong nonce value",
-                ));
+                return Err(AppError::server("TSP response contains wrong nonce value"));
             }
         }
         if resp.status != 0 && resp.status != 1 {
@@ -253,7 +248,9 @@ pub fn parse_tsp_token_details_with_crypto(
     let ci_seq = read_single_tlv(der, false)
         .map_err(|e| AppError::client(format!("Malformed TimeStampToken ContentInfo: {e}")))?;
     if ci_seq.tag != TAG_SEQUENCE {
-        return Err(AppError::client("TimeStampToken ContentInfo must be a SEQUENCE"));
+        return Err(AppError::client(
+            "TimeStampToken ContentInfo must be a SEQUENCE",
+        ));
     }
 
     let mut ci_cur = DerCursor::new(ci_seq.value);
@@ -444,9 +441,8 @@ fn parse_tsa_signer_info(
             "TimeStampToken signedAttrs contentType is missing or not id-ct-TSTInfo",
         ));
     }
-    let signed_message_digest = seen_message_digest.ok_or_else(|| {
-        AppError::client("TimeStampToken signedAttrs missing messageDigest")
-    })?;
+    let signed_message_digest = seen_message_digest
+        .ok_or_else(|| AppError::client("TimeStampToken signedAttrs missing messageDigest"))?;
     let ess_cert_id = seen_ess_cert.ok_or_else(|| {
         AppError::client(
             "TimeStampToken signedAttrs missing SigningCertificate / SigningCertificateV2",
@@ -616,16 +612,20 @@ pub fn verify_tsp_cms_signature(token_der: &[u8], crypto: &dyn CryptoProvider) -
     let details = parse_tsp_token_details_with_crypto(token_der, crypto).ok()?;
 
     // 1. Locate TSA signer certificate by SignerIdentifier
-    let tsa_cert = details.token.tsa_certs.iter().find(|c| match &details.signer_id {
-        TspSignerId::IssuerAndSerial {
-            issuer_dn_der,
-            serial_norm,
-        } => {
-            &c.issuer_dn_der == issuer_dn_der
-                && normalize_serial_bytes(&c.serial_bytes) == serial_norm.as_slice()
-        }
-        TspSignerId::SubjectKeyId(ski) => c.subject_key_id.as_deref() == Some(ski.as_slice()),
-    })?;
+    let tsa_cert = details
+        .token
+        .tsa_certs
+        .iter()
+        .find(|c| match &details.signer_id {
+            TspSignerId::IssuerAndSerial {
+                issuer_dn_der,
+                serial_norm,
+            } => {
+                &c.issuer_dn_der == issuer_dn_der
+                    && normalize_serial_bytes(&c.serial_bytes) == serial_norm.as_slice()
+            }
+            TspSignerId::SubjectKeyId(ski) => c.subject_key_id.as_deref() == Some(ski.as_slice()),
+        })?;
 
     // 2. Verify ESSCertID / ESSCertIDv2 certificate hash + optional IssuerSerial
     let expected_cert_hash = crypto
@@ -878,8 +878,6 @@ impl TspService {
 
     /// Extracts embedded TSA certificates from `token` (`TspService.extractCertificates`).
     pub fn extract_certificates(&self, token: Option<&ParsedTspToken>) -> Vec<ParsedCert> {
-        token
-            .map(|t| t.tsa_certs.clone())
-            .unwrap_or_default()
+        token.map(|t| t.tsa_certs.clone()).unwrap_or_default()
     }
 }

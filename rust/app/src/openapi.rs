@@ -29,7 +29,9 @@ pub fn render_openapi_yaml(swagger_relative_path: &str) -> String {
     if swagger_relative_path.is_empty() {
         EMBEDDED_OPENAPI_YAML.to_string()
     } else {
-        let escaped = swagger_relative_path.replace('\\', "\\\\").replace('"', "\\\"");
+        let escaped = swagger_relative_path
+            .replace('\\', "\\\\")
+            .replace('"', "\\\"");
         EMBEDDED_OPENAPI_YAML.replacen("  url: \"\"\n", &format!("  url: \"{escaped}\"\n"), 1)
     }
 }
@@ -41,7 +43,10 @@ pub fn render_openapi_json(swagger_relative_path: &str) -> Value {
     if let Some(servers) = doc.get_mut("servers").and_then(Value::as_array_mut)
         && let Some(first) = servers.first_mut().and_then(Value::as_object_mut)
     {
-        first.insert("url".into(), Value::String(swagger_relative_path.to_string()));
+        first.insert(
+            "url".into(),
+            Value::String(swagger_relative_path.to_string()),
+        );
     }
     doc
 }
@@ -76,7 +81,11 @@ pub fn parse_jackson_yaml(yaml: &str) -> Result<Value, String> {
     parse_node(&lines, &mut idx, 0)
 }
 
-fn parse_node(lines: &[(usize, &str)], idx: &mut usize, min_indent: usize) -> Result<Value, String> {
+fn parse_node(
+    lines: &[(usize, &str)],
+    idx: &mut usize,
+    min_indent: usize,
+) -> Result<Value, String> {
     if *idx >= lines.len() {
         return Ok(Value::Null);
     }

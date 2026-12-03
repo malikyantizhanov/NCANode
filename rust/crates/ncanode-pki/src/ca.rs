@@ -116,8 +116,9 @@ impl CaService {
     /// Forces a reload of all `.cer` and `.crt` files in `cache_root/ca`.
     pub fn reload_from_disk(&self) -> Result<Vec<ParsedCert>, AppError> {
         let dir = self.ensure_ca_dir()?;
-        let read_dir = std::fs::read_dir(&dir)
-            .map_err(|e| AppError::server(format!("Cannot read CA cache directory {dir:?}: {e}")))?;
+        let read_dir = std::fs::read_dir(&dir).map_err(|e| {
+            AppError::server(format!("Cannot read CA cache directory {dir:?}: {e}"))
+        })?;
 
         let mut paths = Vec::new();
         for entry in read_dir.flatten() {
@@ -333,11 +334,9 @@ pub fn build_chain_from_pool(
     while current.issuer_dn_der != current.subject_dn_der
         && visited.insert(current.subject_dn_der.clone())
     {
-        let Some(issuer) = find_matching_issuer(
-            &current,
-            ca_pool.iter().chain(extra_certs.iter()),
-            crypto,
-        ) else {
+        let Some(issuer) =
+            find_matching_issuer(&current, ca_pool.iter().chain(extra_certs.iter()), crypto)
+        else {
             break;
         };
         chain.push(issuer.clone());

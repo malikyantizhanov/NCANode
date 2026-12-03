@@ -72,7 +72,10 @@ pub fn list_pkcs12_aliases(p12_base64: &str, password: &str) -> Result<Vec<Strin
 }
 
 /// Lists all aliases inside raw PKCS#12 DER/BER bytes.
-pub fn list_pkcs12_aliases_bytes(p12_bytes: &[u8], password: &str) -> Result<Vec<String>, AppError> {
+pub fn list_pkcs12_aliases_bytes(
+    p12_bytes: &[u8],
+    password: &str,
+) -> Result<Vec<String>, AppError> {
     let ks = load_pkcs12_internal(p12_bytes, password)?;
     if ks.aliases.is_empty() {
         return Err(AppError::key(messages::KEY_ALIASES_NOT_FOUND));
@@ -166,8 +169,8 @@ fn load_pkcs12_internal(p12_bytes: &[u8], password: &str) -> Result<ParsedKeysto
     if p12_bytes.first() != Some(&0x30) {
         return Err(AppError::key(messages::KEY_INVALID_FORMAT));
     }
-    let (pfx_elem, _) = asn1::parse_one(p12_bytes)
-        .map_err(|_| AppError::key(messages::KEY_INVALID_FORMAT))?;
+    let (pfx_elem, _) =
+        asn1::parse_one(p12_bytes).map_err(|_| AppError::key(messages::KEY_INVALID_FORMAT))?;
     if pfx_elem.tag != 0x30 {
         return Err(AppError::key(messages::KEY_INVALID_FORMAT));
     }
@@ -280,7 +283,10 @@ fn load_pkcs12_internal(p12_bytes: &[u8], password: &str) -> Result<ParsedKeysto
         } else {
             "unmarked".to_string()
         };
-        if !aliases.iter().any(|a: &String| a.eq_ignore_ascii_case(&alias)) {
+        if !aliases
+            .iter()
+            .any(|a: &String| a.eq_ignore_ascii_case(&alias))
+        {
             aliases.push(alias.clone());
         }
         key_bags.push((alias, kb));
@@ -319,8 +325,8 @@ fn parse_safe_contents(
     raw_keys: &mut Vec<RawKeyBag>,
     raw_certs: &mut Vec<RawCertBag>,
 ) -> Result<(), AppError> {
-    let seq = asn1::parse_single(safe_bytes)
-        .map_err(|_| AppError::key(messages::KEY_INVALID_FORMAT))?;
+    let seq =
+        asn1::parse_single(safe_bytes).map_err(|_| AppError::key(messages::KEY_INVALID_FORMAT))?;
     let bags = seq
         .children()
         .map_err(|_| AppError::key(messages::KEY_INVALID_FORMAT))?;
@@ -1014,7 +1020,11 @@ fn derive_pbkdf2_key(
 fn parse_rc2_cbc_param(param: Option<&Asn1Elem<'_>>) -> Result<(usize, Vec<u8>), AppError> {
     let p = param.ok_or_else(|| AppError::key(messages::KEY_INVALID_FORMAT))?;
     if p.tag == 0x04 {
-        return Ok((128, p.as_octet_bytes().map_err(|_| AppError::key(messages::KEY_INVALID_FORMAT))?));
+        return Ok((
+            128,
+            p.as_octet_bytes()
+                .map_err(|_| AppError::key(messages::KEY_INVALID_FORMAT))?,
+        ));
     }
     let items = p
         .children()
@@ -1106,7 +1116,11 @@ fn decrypt_gost28147(
 }
 
 fn decrypt_3des_cbc(key: &[u8], iv: &[u8], ciphertext: &[u8]) -> Result<Vec<u8>, AppError> {
-    if key.len() != 24 || iv.len() != 8 || ciphertext.is_empty() || !ciphertext.len().is_multiple_of(8) {
+    if key.len() != 24
+        || iv.len() != 8
+        || ciphertext.is_empty()
+        || !ciphertext.len().is_multiple_of(8)
+    {
         return Err(AppError::key(messages::KEY_INVALID_PASSWORD));
     }
     let mut buf = ciphertext.to_vec();
@@ -1119,7 +1133,11 @@ fn decrypt_3des_cbc(key: &[u8], iv: &[u8], ciphertext: &[u8]) -> Result<Vec<u8>,
 }
 
 fn decrypt_des_cbc(key: &[u8], iv: &[u8], ciphertext: &[u8]) -> Result<Vec<u8>, AppError> {
-    if key.len() != 8 || iv.len() != 8 || ciphertext.is_empty() || !ciphertext.len().is_multiple_of(8) {
+    if key.len() != 8
+        || iv.len() != 8
+        || ciphertext.is_empty()
+        || !ciphertext.len().is_multiple_of(8)
+    {
         return Err(AppError::key(messages::KEY_INVALID_PASSWORD));
     }
     let mut buf = ciphertext.to_vec();
@@ -1220,13 +1238,29 @@ fn rc2_decrypt_block(k: &[u16; 64], block: &[u8; 8]) -> [u8; 8] {
 
     let r_mix = |r0: &mut u16, r1: &mut u16, r2: &mut u16, r3: &mut u16, j: &mut usize| {
         *j -= 1;
-        *r3 = r3.rotate_right(5).wrapping_sub(k[*j]).wrapping_sub(*r2 & *r1).wrapping_sub(!*r2 & *r0);
+        *r3 = r3
+            .rotate_right(5)
+            .wrapping_sub(k[*j])
+            .wrapping_sub(*r2 & *r1)
+            .wrapping_sub(!*r2 & *r0);
         *j -= 1;
-        *r2 = r2.rotate_right(3).wrapping_sub(k[*j]).wrapping_sub(*r1 & *r0).wrapping_sub(!*r1 & *r3);
+        *r2 = r2
+            .rotate_right(3)
+            .wrapping_sub(k[*j])
+            .wrapping_sub(*r1 & *r0)
+            .wrapping_sub(!*r1 & *r3);
         *j -= 1;
-        *r1 = r1.rotate_right(2).wrapping_sub(k[*j]).wrapping_sub(*r0 & *r3).wrapping_sub(!*r0 & *r2);
+        *r1 = r1
+            .rotate_right(2)
+            .wrapping_sub(k[*j])
+            .wrapping_sub(*r0 & *r3)
+            .wrapping_sub(!*r0 & *r2);
         *j -= 1;
-        *r0 = r0.rotate_right(1).wrapping_sub(k[*j]).wrapping_sub(*r3 & *r2).wrapping_sub(!*r3 & *r1);
+        *r0 = r0
+            .rotate_right(1)
+            .wrapping_sub(k[*j])
+            .wrapping_sub(*r3 & *r2)
+            .wrapping_sub(!*r3 & *r1);
     };
 
     let r_mash = |r0: &mut u16, r1: &mut u16, r2: &mut u16, r3: &mut u16| {

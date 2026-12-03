@@ -229,11 +229,8 @@ mod tests {
 
     #[test]
     fn verification_response_supports_null_signer_entry_for_invalid_cert() {
-        let resp = VerificationResponse::with_optional_certs(
-            false,
-            vec![None],
-            messages::cert_invalid(0),
-        );
+        let resp =
+            VerificationResponse::with_optional_certs(false, vec![None], messages::cert_invalid(0));
         let val = serde_json::to_value(&resp).unwrap();
         assert_eq!(
             val,

@@ -517,7 +517,9 @@ pub fn grade_ades_signature(
         return AdesSignatureReport {
             status: AdesValidationStatus::INDETERMINATE,
             sub_indication: Some(AdesSubIndication::OUT_OF_BOUNDS_NO_POE),
-            message: format!("Signer certificate outside its validity period at {best_signature_time}"),
+            message: format!(
+                "Signer certificate outside its validity period at {best_signature_time}"
+            ),
         };
     }
     if !issuer_present_and_valid {
@@ -715,8 +717,8 @@ fn parse_asn1_time(item: DerItem<'_>) -> Result<DateTime<Utc>, AppError> {
         let sec: u32 = main_part[10..12]
             .parse()
             .map_err(|_| AppError::client("Bad UTCTime second"))?;
-        let date =
-            NaiveDate::from_ymd_opt(year, month, day).ok_or_else(|| AppError::client("Bad date"))?;
+        let date = NaiveDate::from_ymd_opt(year, month, day)
+            .ok_or_else(|| AppError::client("Bad date"))?;
         let time = NaiveTime::from_hms_nano_opt(hour, min, sec, frac_nanos)
             .ok_or_else(|| AppError::client("Bad time"))?;
         Ok(NaiveDateTime::new(date, time).and_utc())
@@ -743,8 +745,8 @@ fn parse_asn1_time(item: DerItem<'_>) -> Result<DateTime<Utc>, AppError> {
         let sec: u32 = main_part[12..14]
             .parse()
             .map_err(|_| AppError::client("Bad GeneralizedTime second"))?;
-        let date =
-            NaiveDate::from_ymd_opt(year, month, day).ok_or_else(|| AppError::client("Bad date"))?;
+        let date = NaiveDate::from_ymd_opt(year, month, day)
+            .ok_or_else(|| AppError::client("Bad date"))?;
         let time = NaiveTime::from_hms_nano_opt(hour, min, sec, frac_nanos)
             .ok_or_else(|| AppError::client("Bad time"))?;
         Ok(NaiveDateTime::new(date, time).and_utc())
@@ -760,7 +762,9 @@ pub fn parse_x509_der_fallback(der: &[u8]) -> Result<ParsedCert, AppError> {
     let mut pos = 0;
     let cert_seq = read_der_item(der, &mut pos)?;
     if cert_seq.tag != 0x30 {
-        return Err(AppError::client("Invalid X.509 certificate: expected SEQUENCE"));
+        return Err(AppError::client(
+            "Invalid X.509 certificate: expected SEQUENCE",
+        ));
     }
 
     let mut cpos = 0;
@@ -995,7 +999,8 @@ fn parse_x500_name(rdn_seq_value: &[u8]) -> CertificateSubject {
                     if let Some(bin) = val_str.strip_prefix("BIN") {
                         subj.bin = Some(bin.to_string());
                     } else {
-                        subj.iin = Some(val_str.strip_prefix("IIN").unwrap_or(&val_str).to_string());
+                        subj.iin =
+                            Some(val_str.strip_prefix("IIN").unwrap_or(&val_str).to_string());
                     }
                     parts.push(format!("SERIALNUMBER={val_str}"));
                 }

@@ -13,8 +13,8 @@ use sha2::Sha256;
 
 use crate::asn1::{
     DerCursor, TAG_BIT_STRING, TAG_BOOLEAN, TAG_ENUMERATED, TAG_GENERALIZED_TIME, TAG_INTEGER,
-    TAG_OCTET_STRING, TAG_OID, TAG_SEQUENCE, decode_oid, encode_alg_id_with_null,
-    encode_der_uint, encode_octet_string, encode_oid_tlv, encode_sequence, encode_tlv,
+    TAG_OCTET_STRING, TAG_OID, TAG_SEQUENCE, decode_oid, encode_alg_id_with_null, encode_der_uint,
+    encode_octet_string, encode_oid_tlv, encode_sequence, encode_tlv,
     extract_spki_public_key_bit_bytes, normalize_serial_bytes, parse_asn1_time, read_single_tlv,
 };
 use crate::crl::CrlReason;
@@ -246,7 +246,9 @@ pub fn ensure_full_ocsp_response_der(der: &[u8]) -> Result<Vec<u8>, AppError> {
         let resp_bytes_tagged = encode_tlv(0xA0, &resp_bytes_seq);
         return Ok(encode_sequence(&[&status_der, &resp_bytes_tagged]));
     }
-    Err(AppError::client("Unrecognized DER structure for OCSP response"))
+    Err(AppError::client(
+        "Unrecognized DER structure for OCSP response",
+    ))
 }
 
 /// Parses either a full DER `OCSPResponse` OR a bare DER `BasicOCSPResponse`.
@@ -314,7 +316,9 @@ fn parse_basic_ocsp_sequence(seq_body: &[u8]) -> Result<ParsedBasicOcspResponse,
     let sig_alg_tlv = cur.next_expected(TAG_SEQUENCE)?;
     let sig_bits = cur.next_expected(TAG_BIT_STRING)?;
     if sig_bits.value.is_empty() {
-        return Err(AppError::client("Empty signature BIT STRING in BasicOCSPResponse"));
+        return Err(AppError::client(
+            "Empty signature BIT STRING in BasicOCSPResponse",
+        ));
     }
 
     let mut alg_cur = DerCursor::new(sig_alg_tlv.value);
@@ -479,7 +483,10 @@ fn extract_ocsp_nonce(exts_seq_body: &[u8]) -> Result<Option<Vec<u8>>, AppError>
 }
 
 /// Evaluates a raw DER OCSP response against `expected_nonce` matching `OcspService.processOcspResponse` 1:1.
-pub fn evaluate_ocsp_response(der: &[u8], expected_nonce: Option<&[u8]>) -> Result<OcspStatus, AppError> {
+pub fn evaluate_ocsp_response(
+    der: &[u8],
+    expected_nonce: Option<&[u8]>,
+) -> Result<OcspStatus, AppError> {
     let parsed = parse_ocsp_response(der)?;
     if parsed.response_status != 0 {
         return Ok(OcspStatus {
@@ -588,11 +595,7 @@ impl OcspService {
     }
 
     /// Queries all configured OCSP responders for `cert` (`OcspService.verify`).
-    pub async fn verify(
-        &self,
-        cert: &ParsedCert,
-        issuer: Option<&ParsedCert>,
-    ) -> Vec<OcspStatus> {
+    pub async fn verify(&self, cert: &ParsedCert, issuer: Option<&ParsedCert>) -> Vec<OcspStatus> {
         self.verify_with_nonce_fn(cert, issuer, || generate_ocsp_nonce().to_vec())
             .await
     }

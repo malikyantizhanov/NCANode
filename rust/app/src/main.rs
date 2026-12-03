@@ -1,6 +1,6 @@
 //! Pure-Rust NCANode HTTP server (`axum`).
 
-use ncanode_rs::{AppState, banner, build_router};
+use ncanode_rs::{AppState, DefaultServiceBackend, banner, build_router};
 use ncanode_types::NcanodeConfig;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -11,17 +11,19 @@ async fn main() {
 
     tracing_subscriber::fmt()
         .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "info".into()),
+            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
         )
         .init();
 
     let config = NcanodeConfig::from_env();
     let port = config.port;
-    let state = Arc::new(
-        AppState::with_default_services(config)
+    let backend = Arc::new(
+        DefaultServiceBackend::new(config.clone())
             .expect("initialize NCANode default service backend"),
     );
+    backend.spawn_schedulers();
+
+    let state = Arc::new(AppState::new(config, backend));
     let app = build_router(Arc::clone(&state));
 
     tracing::info!("NCANode version: {}", state.version);

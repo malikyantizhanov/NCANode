@@ -239,7 +239,12 @@ impl IssuerStaging {
         }
     }
 
-    fn push(&mut self, norm_serial: &[u8], revocation_millis: i64, reason: Option<CrlReason>) -> Result<(), AppError> {
+    fn push(
+        &mut self,
+        norm_serial: &[u8],
+        revocation_millis: i64,
+        reason: Option<CrlReason>,
+    ) -> Result<(), AppError> {
         let offset = u32::try_from(self.arena.len())
             .map_err(|_| AppError::server("CRL serial arena exceeds 4 GiB"))?;
         let len = u16::try_from(norm_serial.len())
@@ -271,7 +276,8 @@ impl IssuerStaging {
 
         let mut prev_range: Option<(usize, usize)> = None;
         for entry in &self.entries {
-            let cur_slice = &self.arena[entry.offset as usize..(entry.offset as usize + entry.len as usize)];
+            let cur_slice =
+                &self.arena[entry.offset as usize..(entry.offset as usize + entry.len as usize)];
             if let Some((ps, pe)) = prev_range
                 && &sorted_arena[ps..pe] == cur_slice
             {
@@ -310,16 +316,19 @@ impl CrlIndex {
     /// Streams a DER `CertificateList` into a compact `CrlIndex`.
     pub fn try_from_der(der: &[u8]) -> Result<Option<Self>, AppError> {
         let mut staging: HashMap<Vec<u8>, IssuerStaging> = HashMap::new();
-        let header = stream_crl_der(der, |effective_issuer_der, norm_serial, revocation_millis, reason| {
-            if let Some(bucket) = staging.get_mut(effective_issuer_der) {
-                bucket.push(norm_serial, revocation_millis, reason)?;
-            } else {
-                let mut bucket = IssuerStaging::new();
-                bucket.push(norm_serial, revocation_millis, reason)?;
-                staging.insert(effective_issuer_der.to_vec(), bucket);
-            }
-            Ok(())
-        })?;
+        let header = stream_crl_der(
+            der,
+            |effective_issuer_der, norm_serial, revocation_millis, reason| {
+                if let Some(bucket) = staging.get_mut(effective_issuer_der) {
+                    bucket.push(norm_serial, revocation_millis, reason)?;
+                } else {
+                    let mut bucket = IssuerStaging::new();
+                    bucket.push(norm_serial, revocation_millis, reason)?;
+                    staging.insert(effective_issuer_der.to_vec(), bucket);
+                }
+                Ok(())
+            },
+        )?;
 
         let mut by_issuer = HashMap::with_capacity(staging.len());
         for (issuer_der, bucket) in staging {
@@ -373,16 +382,19 @@ impl ParsedCrl {
         let der = root.full.to_vec();
 
         let mut staging: HashMap<Vec<u8>, IssuerStaging> = HashMap::new();
-        let header = stream_crl_der(&der, |effective_issuer_der, norm_serial, revocation_millis, reason| {
-            if let Some(bucket) = staging.get_mut(effective_issuer_der) {
-                bucket.push(norm_serial, revocation_millis, reason)?;
-            } else {
-                let mut bucket = IssuerStaging::new();
-                bucket.push(norm_serial, revocation_millis, reason)?;
-                staging.insert(effective_issuer_der.to_vec(), bucket);
-            }
-            Ok(())
-        })?;
+        let header = stream_crl_der(
+            &der,
+            |effective_issuer_der, norm_serial, revocation_millis, reason| {
+                if let Some(bucket) = staging.get_mut(effective_issuer_der) {
+                    bucket.push(norm_serial, revocation_millis, reason)?;
+                } else {
+                    let mut bucket = IssuerStaging::new();
+                    bucket.push(norm_serial, revocation_millis, reason)?;
+                    staging.insert(effective_issuer_der.to_vec(), bucket);
+                }
+                Ok(())
+            },
+        )?;
 
         let mut by_issuer = HashMap::with_capacity(staging.len());
         let mut all_unique = true;
@@ -435,15 +447,18 @@ impl ParsedCrl {
         } else {
             let target_norm = normalize_serial_bytes(serial_bytes);
             let mut matched: Option<RevokedEntry> = None;
-            let _ = stream_crl_der(&self.der, |eff_issuer, norm_serial, revocation_millis, reason| {
-                if eff_issuer == cert_issuer_dn_der && norm_serial == target_norm {
-                    matched = Some(RevokedEntry {
-                        revocation_millis,
-                        reason,
-                    });
-                }
-                Ok(())
-            });
+            let _ = stream_crl_der(
+                &self.der,
+                |eff_issuer, norm_serial, revocation_millis, reason| {
+                    if eff_issuer == cert_issuer_dn_der && norm_serial == target_norm {
+                        matched = Some(RevokedEntry {
+                            revocation_millis,
+                            reason,
+                        });
+                    }
+                    Ok(())
+                },
+            );
             matched
         }
     }
@@ -556,9 +571,9 @@ where
                 let mut ext_cur = DerCursor::new(exts_tlv.value);
 
                 while !ext_cur.is_empty() {
-                    let ext_seq = ext_cur
-                        .next_expected(TAG_SEQUENCE)
-                        .map_err(|e| AppError::server(format!("Malformed CRL entry Extension: {e}")))?;
+                    let ext_seq = ext_cur.next_expected(TAG_SEQUENCE).map_err(|e| {
+                        AppError::server(format!("Malformed CRL entry Extension: {e}"))
+                    })?;
                     let mut fields = DerCursor::new(ext_seq.value);
                     let oid_tlv = fields.next_expected(TAG_OID)?;
                     if fields.peek_tag() == Some(TAG_BOOLEAN) {
@@ -702,10 +717,7 @@ impl CrlService {
 
     /// Number of currently cached CRL file entries in memory.
     pub fn cached_index_count(&self) -> usize {
-        self.indexes
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
-            .len()
+        self.indexes.read().unwrap_or_else(|e| e.into_inner()).len()
     }
 
     pub fn config(&self) -> &CrlServiceConfig {
@@ -763,7 +775,10 @@ impl CrlService {
 
     /// Returns DER-encoded CRLs from `crl/full` and `crl/delta` whose CRL issuer matches `cert_issuer_dn_der`.
     /// Used for embedding in XAdES-LT / CAdES-LT / PAdES-LT (`CrlService.getEncodedCrlsFor`).
-    pub fn get_encoded_crls_for(&self, cert_issuer_dn_der: &[u8]) -> Result<Vec<Vec<u8>>, AppError> {
+    pub fn get_encoded_crls_for(
+        &self,
+        cert_issuer_dn_der: &[u8],
+    ) -> Result<Vec<Vec<u8>>, AppError> {
         let mut result = Vec::new();
         for cache_dir in [CRL_CACHE_FULL_DIR_NAME, CRL_CACHE_DELTA_DIR_NAME] {
             for path in self.get_crl_files(cache_dir)? {
@@ -928,9 +943,7 @@ impl CrlService {
 
         let loaded = Arc::new(self.load_crl_file(path)?);
         let mut guard = self.indexes.write().unwrap_or_else(|e| e.into_inner());
-        let entry = guard
-            .entry(key)
-            .or_insert_with(|| Arc::clone(&loaded));
+        let entry = guard.entry(key).or_insert_with(|| Arc::clone(&loaded));
         Ok(Arc::clone(entry))
     }
 

@@ -286,10 +286,7 @@ pub fn decode_oid(bytes: &[u8]) -> Result<String, &'static str> {
     let mut in_arc = false;
     for &b in &bytes[1..] {
         in_arc = true;
-        acc = acc
-            .checked_shl(7)
-            .ok_or("OID arc overflow")?
-            | ((b & 0x7f) as u128);
+        acc = acc.checked_shl(7).ok_or("OID arc overflow")? | ((b & 0x7f) as u128);
         if (b & 0x80) == 0 {
             out.push('.');
             out.push_str(&acc.to_string());
@@ -458,7 +455,6 @@ fn parse_generalized_time(s: &str) -> Result<DateTime<Utc>, &'static str> {
         0
     };
     let date = NaiveDate::from_ymd_opt(year, month, day).ok_or("invalid calendar date")?;
-    let time =
-        NaiveTime::from_hms_nano_opt(hour, min, sec, nanos).ok_or("invalid clock time")?;
+    let time = NaiveTime::from_hms_nano_opt(hour, min, sec, nanos).ok_or("invalid clock time")?;
     Ok(NaiveDateTime::new(date, time).and_utc())
 }

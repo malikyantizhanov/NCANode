@@ -415,7 +415,10 @@ pub fn attach_validation_data(
         let crl_values = doc.create_element("xades", "CRLValues", XADES_NS);
         for crl in &data.crls_der {
             let encap = doc.create_element("xades", "EncapsulatedCRLValue", XADES_NS);
-            doc.set_text_content(encap, &base64::engine::general_purpose::STANDARD.encode(crl));
+            doc.set_text_content(
+                encap,
+                &base64::engine::general_purpose::STANDARD.encode(crl),
+            );
             doc.append_child(crl_values, encap);
         }
         doc.append_child(rev_values, crl_values);
@@ -805,7 +808,10 @@ pub fn verified_xades_signature_timestamp(
 
 /// Extracts DER-encoded CRLs (`xades:EncapsulatedCRLValue`) and OCSPs (`xades:EncapsulatedOCSPValue`)
 /// embedded in a `<ds:Signature>`.
-pub fn extract_xades_revocation(doc: &XmlDocument, sig_elem: NodeId) -> (Vec<Vec<u8>>, Vec<Vec<u8>>) {
+pub fn extract_xades_revocation(
+    doc: &XmlDocument,
+    sig_elem: NodeId,
+) -> (Vec<Vec<u8>>, Vec<Vec<u8>>) {
     let mut crls = Vec::new();
     let mut ocsps = Vec::new();
 

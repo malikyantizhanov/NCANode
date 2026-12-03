@@ -25,8 +25,11 @@ pub trait CryptoProvider: Send + Sync {
 
     fn parse_x509_pem_or_der(&self, bytes: &[u8]) -> Result<ParsedCert, AppError>;
 
-    fn verify_cert_signature(&self, cert: &ParsedCert, issuer: &ParsedCert)
-        -> Result<bool, AppError>;
+    fn verify_cert_signature(
+        &self,
+        cert: &ParsedCert,
+        issuer: &ParsedCert,
+    ) -> Result<bool, AppError>;
 
     fn verify_data(
         &self,
@@ -38,8 +41,11 @@ pub trait CryptoProvider: Send + Sync {
 
     fn sign_data(&self, key: &PrivateKeyMaterial, data: &[u8]) -> Result<Vec<u8>, AppError>;
 
-    fn list_pkcs12_aliases(&self, p12_base64: &str, password: &str)
-        -> Result<Vec<String>, AppError>;
+    fn list_pkcs12_aliases(
+        &self,
+        p12_base64: &str,
+        password: &str,
+    ) -> Result<Vec<String>, AppError>;
 
     fn read_pkcs12(
         &self,
@@ -94,7 +100,12 @@ impl CryptoProvider for KalkanCryptoProvider {
         match ncanode_kalkan::verify_cert_signature(cert, issuer) {
             Ok(v) => Ok(v),
             Err(e) if is_stub_error(&e) => {
-                match fallback_verify_rsa(&issuer.spki_der, &cert.sign_alg_oid, &cert.tbs_der, &cert.signature_bytes) {
+                match fallback_verify_rsa(
+                    &issuer.spki_der,
+                    &cert.sign_alg_oid,
+                    &cert.tbs_der,
+                    &cert.signature_bytes,
+                ) {
                     Some(res) => Ok(res),
                     None => Err(e),
                 }
@@ -176,18 +187,26 @@ fn fallback_verify_rsa(
     let pub_key = RsaPublicKey::from_public_key_der(spki_der).ok()?;
     let sig = RsaSig::try_from(signature).ok()?;
     match sign_alg_oid {
-        "1.2.840.113549.1.1.5" | "SHA1withRSA" => {
-            Some(RsaVerifyingKey::<Sha1>::new(pub_key).verify(data, &sig).is_ok())
-        }
-        "1.2.840.113549.1.1.11" | "SHA256withRSA" => {
-            Some(RsaVerifyingKey::<Sha256>::new(pub_key).verify(data, &sig).is_ok())
-        }
-        "1.2.840.113549.1.1.12" | "SHA384withRSA" => {
-            Some(RsaVerifyingKey::<Sha384>::new(pub_key).verify(data, &sig).is_ok())
-        }
-        "1.2.840.113549.1.1.13" | "SHA512withRSA" => {
-            Some(RsaVerifyingKey::<Sha512>::new(pub_key).verify(data, &sig).is_ok())
-        }
+        "1.2.840.113549.1.1.5" | "SHA1withRSA" => Some(
+            RsaVerifyingKey::<Sha1>::new(pub_key)
+                .verify(data, &sig)
+                .is_ok(),
+        ),
+        "1.2.840.113549.1.1.11" | "SHA256withRSA" => Some(
+            RsaVerifyingKey::<Sha256>::new(pub_key)
+                .verify(data, &sig)
+                .is_ok(),
+        ),
+        "1.2.840.113549.1.1.12" | "SHA384withRSA" => Some(
+            RsaVerifyingKey::<Sha384>::new(pub_key)
+                .verify(data, &sig)
+                .is_ok(),
+        ),
+        "1.2.840.113549.1.1.13" | "SHA512withRSA" => Some(
+            RsaVerifyingKey::<Sha512>::new(pub_key)
+                .verify(data, &sig)
+                .is_ok(),
+        ),
         _ => None,
     }
 }

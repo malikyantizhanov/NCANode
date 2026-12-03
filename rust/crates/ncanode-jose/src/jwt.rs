@@ -50,11 +50,7 @@ pub fn encode_jwt(
     }
 
     let alg = JoseAlg::from_header_str(&request.jwt.header.alg)?;
-    let entry = backend.read_pkcs12(
-        &request.key,
-        request.jwt_alias(),
-        &request.password,
-    )?;
+    let entry = backend.read_pkcs12(&request.key, request.jwt_alias(), &request.password)?;
 
     let mut header_map = Map::new();
     header_map.insert("alg".to_string(), Value::String(alg.as_str().to_string()));
@@ -161,7 +157,9 @@ pub fn decode_jwt_with_options(
 
     let signing_input = format!("{header_b64}.{payload_b64}");
     let mut valid = match b64url_decode(sig_b64) {
-        Ok(sig_bytes) => backend.verify_jws_input(alg, &cert, signing_input.as_bytes(), &sig_bytes)?,
+        Ok(sig_bytes) => {
+            backend.verify_jws_input(alg, &cert, signing_input.as_bytes(), &sig_bytes)?
+        }
         Err(_) => false,
     };
 

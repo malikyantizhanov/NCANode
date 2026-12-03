@@ -31,9 +31,7 @@ use ncanode_pki::{
     evaluate_ocsp_response, hashing_algorithm_by_oid, parse_ocsp_response, parse_tsp_response,
     parse_tsp_token, read_stream_bounded, sha1_hex_upper, url_map,
 };
-use ncanode_types::{
-    AdesLevel, AdesSubIndication, AdesValidationStatus, AppError, SignerRequest,
-};
+use ncanode_types::{AdesLevel, AdesSubIndication, AdesValidationStatus, AppError, SignerRequest};
 
 const NCA_2004_GOST_CERT_B64: &str = "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tDQpNSUlDOVRDQ0FwK2dBd0lCQWdJVUVqYm84V0dSSTlIcGJ3RGxaNUg0VmVMY3RGY3dEUVlKS29NT0F3b0JBUUVDDQpCUUF3TnpFb01DWUdBMVVFQXd3ZjBKM1FsZENUMEliUWw5Q1QwSVlnMEpyUW5pQlVSVk5VSUNoSFQxTlVLVEVMDQpNQWtHQTFVRUJoTUNTMW93SGhjTk1Ua3dNekUwTVRFek5EQTNXaGNOTWpRd016RXlNVEV6TkRBM1dqQXVNUXN3DQpDUVlEVlFRR0V3SkxXakVmTUIwR0ExVUVBd3dXMHJEUW10Q2VJRE11TUNBb1IwOVRWQ0JVUlZOVUtUQnNNQ1VHDQpDU3FERGdNS0FRRUJBVEFZQmdvcWd3NERDZ0VCQVFFQkJnb3FndzREQ2dFREFRRUFBME1BQkVCMStDRVFJb0FDDQpTYjlDdWovcElNTm0zWjBpbk1SS01rQmplVXdzaWZkYVJ3V3BVNmRQUWZER0ZoNnVHMEVSUGtZNHN6MEZCVWpoDQprZGhtVlFBT3lUcjBvNElCZWpDQ0FYWXdIUVlEVlIwT0JCWUVGQWUrMGh4Z0NFUldzQ2NWNkZjM1EwZTcxMVJRDQpNSElHQTFVZEl3UnJNR21BRkFMSDVQb3lPakRjL1pBczJYWWVJeTRvL1dhQW9UdWtPVEEzTVNnd0pnWURWUVFEDQpEQi9RbmRDVjBKUFFodENYMEpQUWhpRFFtdENlSUZSRlUxUWdLRWRQVTFRcE1Rc3dDUVlEVlFRR0V3SkxXb0lVDQpBc2ZrK2pJNk1OejlrQ3paZGg0akxpajlab0F3RHdZRFZSMFRBUUgvQkFVd0F3RUIvekFPQmdOVkhROEJBZjhFDQpCQU1DQVFZd1NnWUlLd1lCQlFVSEFRRUVQakE4TURvR0NDc0dBUVVGQnpBQ2hpNW9kSFJ3T2k4dmRHVnpkQzV3DQphMmt1WjI5MkxtdDZMMk5sY25RdmNtOXZkRjluYjNOMFgzUmxjM1F1WTJWeU1Ea0dBMVVkSUFReU1EQXdMZ1lIDQpLb01PQXdNQkFUQWpNQ0VHQ0NzR0FRVUZCd0lCRmhWb2RIUndPaTh2Y0d0cExtZHZkaTVyZWk5amNITXdPUVlEDQpWUjBmQkRJd01EQXVvQ3lnS29Zb2FIUjBjRG92TDNSbGMzUXVjR3RwTG1kdmRpNXJlaTlqY213dmNtOXZkRjluDQpiM04wTG1OeWJEQU5CZ2txZ3c0RENnRUJBUUlGQUFOQkFNN0E3NHF2TmRzS0hqTTZUYVU5eW1WczdBMlhPc0NIDQpLVEdMS2cxeE5kOUdkZllDWCszeUJHSVRHdkorU25FUG9UZW5lbVFJbmRnY1ErMWhqNERqZUgwPQ0KLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQ0K";
 const NCA_2004_RSA_CERT_B64: &str = "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tDQpNSUlHYWpDQ0JGS2dBd0lCQWdJVVJTcGtOMkVjR0QrL0hzV2h1a2tnM1hJVWlwc3dEUVlKS29aSWh2Y05BUUVMDQpCUUF3TmpFbk1DVUdBMVVFQXd3ZTBKM1FsZENUMEliUWw5Q1QwSVlnMEpyUW5pQlVSVk5VSUNoU1UwRXBNUXN3DQpDUVlEVlFRR0V3SkxXakFlRncweE9UQXpNVFV3TXpReU1UZGFGdzB5TkRBek1UTXdNelF5TVRkYU1DMHhDekFKDQpCZ05WQkFZVEFrdGFNUjR3SEFZRFZRUUREQlhTc05DYTBKNGdNeTR3SUNoU1UwRWdWRVZUVkNrd2dnSWlNQTBHDQpDU3FHU0liM0RRRUJBUVVBQTRJQ0R3QXdnZ0lLQW9JQ0FRRFUyL1ZFSGZhQThJbXoyY0puK3FpcTR2Q3FOTmNLDQpnQ280Mm1MVDJhbHJJajhlajM0TytZNytHMWR5VGVmZlZZUWpHakRnTHB0V292Z1RSMVBkbWN5SnNGeDJkTGJJDQp0bk9PRUF6OUFTNnpUM1JVY3RnaXU5T0dDbFM2SXptOUx1RTUxMzRKYmpVZjFlVXFCNVo0ekx6RTBncXJ1MGV6DQpvWmoxdVNDVTRvRnZRd0dKcjhqZDZIczNxR3N4cGRHQWxMSTN3WHVqTkdWK1JFWGdNRGdGSW50MUhrdS81UHBTDQpndlJFMFVYYVF3NHQ1MEsrU2gxN1loWkJ4YnMyMk5nNER2d2VrYS9BYXI3QVFFSGZmOCtUcWgzdzZUUDRhV1BDDQpJUnRpcHhqYVVjNWtHVjYzRXc5OVQ5RmxscEt0ZVh2d1VRSEUxclRDSThxL01QcS82MElBbWJ2SnBDRk4zamtMDQpVakZWRE15SCtCbFhRNFJiMFRqU1VPdndHMlpoMTZJOWhPVmlZQWdBbVozWWdjNElyTy9XSFlWUVpjLzQ3bDNBDQpHSWR4UWlaUFppdDhMWWVLUnViZ1NOdGxUUGd3RXRvaUpQQkE1eENPQzhkNGhoZWtJaUtMNlZYVWVnUk9ra0QyDQpzbXlTalREZGNybks5Y0lkQi8vZ2RPOVJMZ053b2xpK09IQ3VSdXdNQVdudXdOUVNLWnVReVhyT25ETy9RcndsDQptalpIa2JtT2IwcUlpdHBGRFg3aTh0cmdyNy9hTXlxUUQvTVUvcmpLNEtNVzR0em9XUzJmanZhSk5ZSUZGZERxDQpDSzBIUEd0aWh5RDU1R1M5WGplV2FieTBlRHFNOU9VSHZud1J6N1RpUDlYejJSSGxBZXRkV081YTN4c0dzckNDDQp2OTE0RmFub3A5Ymtsd0lEQVFBQm80SUJkekNDQVhNd0hRWURWUjBPQkJZRUZLYU1Gak44dU9nMVp3WStYa0ZYDQpWYUt2TkZCb01IRUdBMVVkSXdScU1HaUFGTlBIZmYrc292VU93V01aVzYvK2NuZFhzanppb1Rxa09EQTJNU2N3DQpKUVlEVlFRRERCN1FuZENWMEpQUWh0Q1gwSlBRaGlEUW10Q2VJRlJGVTFRZ0tGSlRRU2t4Q3pBSkJnTlZCQVlUDQpBa3RhZ2hSVHgzMy9yS0wxRHNGakdWdXYvbkozVjdJODRqQVBCZ05WSFJNQkFmOEVCVEFEQVFIL01BNEdBMVVkDQpEd0VCL3dRRUF3SUJCakJKQmdnckJnRUZCUWNCQVFROU1Ec3dPUVlJS3dZQkJRVUhNQUtHTFdoMGRIQTZMeTkwDQpaWE4wTG5CcmFTNW5iM1l1YTNvdlkyVnlkQzl5YjI5MFgzSnpZVjkwWlhOMExtTmxjakE1QmdOVkhTQUVNakF3DQpNQzRHQnlxRERnTURBUUV3SXpBaEJnZ3JCZ0VGQlFjQ0FSWVZhSFIwY0RvdkwzQnJhUzVuYjNZdWEzb3ZZM0J6DQpNRGdHQTFVZEh3UXhNQzh3TGFBcm9DbUdKMmgwZEhBNkx5OTBaWE4wTG5CcmFTNW5iM1l1YTNvdlkzSnNMM0p2DQpiM1JmY25OaExtTnliREFOQmdrcWhraUc5dzBCQVFzRkFBT0NBZ0VBcU9zRXIrYmUrcHJOL2NJbm1NR1BmTDhRDQpIaEN3NndHMG5QRUd4UTg5VitkejlxbXBnaEZnQzNEdTFGUm0reDFadEo5dFhRRHA5MFdaWXBGeXc1bkVEeW9RDQpXSUt5eWFqNmwxUHVRbnZqOHhLbGErRmJSb3ZzRFYrZzg1SkEwNWI1bGtvS1JGdFVCY0g5L1ZXM2NKNFBMUUtlDQpqR2F3NzNoZldycEtuU2FJL2JyYnRNMnVpaWM2VTA4N09TcUtpTVRlMW93TTVXUXhMZzBtVmdoMVBaL3dOMnZqDQpIU0x1N0dYajYyK3VnUHhocjhGaFRmQ0Y4MHZldkxMbW9Jc1JqVTYzNUp5blNKaHU0VUlhZ1dCSFA0MkJsTHZODQppcXpEVTVzeG8vTjByd0QxNzEvajIxWGNxYU9rdHBGdWpqWS8rWkgyTUx5VVZLWkIrUDMyTGhNck5EcTlaY2RoDQppdTBXcXZ3dXZHZHN6dlQ3U252dERQVlVVSzk2ZmRDWjQ0K0NZN0VaeVhMY0Z5UFhsTVI2VUZuSXJXSnZTMVNZDQpvSnNPeEdtMTV2b2ZEanFZbXY4aldnRVpGSWZmcDc0ZEx4V0s2UTJGUHdxWHNtVDN0eVYrTkROTnRKbzV3bmIvDQpFMjR0ZDBSL1loclhiVDFjV3BRQlFzcFFpY1BWczloNjBvYXkzakx2aUMrak5IbTV1M0lwbEsvc040QWtUSXJyDQpkNmNPdlVGVm1STXorK0pGQ1BWUGlLOXNPUExITzNmUEk1UjBCQ3NqNHlRbTlDdlhCK3J2ME9nM2xFbE9oWE5UDQpiRUN6WU5BZHc2OG1WZTNyNVJkcWJKOTJnS2h1UGdlRTY4RmpTS0VBUktMaWRDMnhMVUJEYXpIMlgvdFBZSU0rDQpGQTE3eG1Rd0dXWHNmZndwSzEwPQ0KLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQ0K";
@@ -255,7 +253,10 @@ fn crl_index_parses_all_real_crl_fixtures_and_matches_known_entries() {
     let idx_2022 = CrlIndex::try_from_der(&gost2022_bytes)
         .expect("parse gost2022 crl")
         .expect("unique serials in gost2022 crl");
-    assert_eq!(idx_2022.header.this_update, fixed_dt("2022-07-27T11:26:06Z"));
+    assert_eq!(
+        idx_2022.header.this_update,
+        fixed_dt("2022-07-27T11:26:06Z")
+    );
     assert_eq!(
         idx_2022.header.next_update,
         Some(fixed_dt("2023-01-23T11:26:06Z"))
@@ -309,7 +310,10 @@ fn crl_index_parses_all_real_crl_fixtures_and_matches_known_entries() {
         .get_revoked_entry(&gost_ca.subject_dn_der, &gost_rev_serial)
         .expect("revoked in gost crl");
     assert_eq!(gost_entry.reason, Some(CrlReason::AffiliationChanged));
-    assert_eq!(gost_entry.revocation_time(), fixed_dt("2021-06-03T11:35:43Z"));
+    assert_eq!(
+        gost_entry.revocation_time(),
+        fixed_dt("2021-06-03T11:35:43Z")
+    );
 
     // RSA CRL: verify entry WITH reason (KEY_COMPROMISE = 1) and entry WITHOUT reason (None -> "")
     let idx_rsa = CrlIndex::try_from_der(&rsa_bytes)
@@ -397,7 +401,10 @@ fn crl_indirect_certificate_issuer_and_duplicate_serial_sequential_fallback() {
     let fallback_entry = parsed_dup
         .get_revoked_entry(&crl_issuer, &[0x0A])
         .expect("sequential fallback finds duplicate entry");
-    assert_eq!(fallback_entry.revocation_time(), fixed_dt("2022-06-01T00:00:00Z"));
+    assert_eq!(
+        fallback_entry.revocation_time(),
+        fixed_dt("2022-06-01T00:00:00Z")
+    );
     assert_eq!(fallback_entry.reason, Some(CrlReason::KeyCompromise));
 
     // 3. Empty CRL (no revokedCertificates sequence)
@@ -440,7 +447,10 @@ async fn crl_service_disk_cache_invalidation_atomic_download_and_issuer_filterin
         .await
         .expect("update cache");
     assert_eq!(updated, 1);
-    assert!(!stale_path.exists(), "stale unconfigured CRL must be purged");
+    assert!(
+        !stale_path.exists(),
+        "stale unconfigured CRL must be purged"
+    );
     assert!(service.is_cache_ready());
 
     let nca_2015_ca = parse_cert_b64(NCA_2015_CERT_B64);
@@ -453,7 +463,11 @@ async fn crl_service_disk_cache_invalidation_atomic_download_and_issuer_filterin
             .unwrap();
         assert_eq!(st.result, CrlResult::ACTIVE);
     }
-    assert_eq!(service.parse_count(), 1, "CRL must be parsed only once per file version");
+    assert_eq!(
+        service.parse_count(),
+        1,
+        "CRL must be parsed only once per file version"
+    );
 
     // Overwrite via download_crl with gost2022 CRL -> index invalidated, now REVOKED!
     http.push_get(crl_url, Ok(gost2022_crl.clone()));
@@ -476,7 +490,10 @@ async fn crl_service_disk_cache_invalidation_atomic_download_and_issuer_filterin
         .flatten()
         .filter(|e| e.file_name().to_string_lossy().ends_with(".part"))
         .collect();
-    assert!(part_files.is_empty(), "temporary .part files must be cleaned up");
+    assert!(
+        part_files.is_empty(),
+        "temporary .part files must be cleaned up"
+    );
 
     // get_encoded_crls_for filters by certificate issuer DN
     let delta_dir = tmp.path.join(CRL_CACHE_DELTA_DIR_NAME);
@@ -659,14 +676,18 @@ async fn ocsp_parses_all_four_fixtures_bare_and_full_and_builds_matching_cert_id
         let _oid = rbc.next_tlv().unwrap();
         let bare_basic_der = rbc.next_tlv().unwrap().value;
 
-        let parsed_bare = parse_ocsp_response(bare_basic_der).expect("parse bare BasicOCSPResponse");
+        let parsed_bare =
+            parse_ocsp_response(bare_basic_der).expect("parse bare BasicOCSPResponse");
         assert_eq!(parsed_bare.response_status, 0);
         assert!(parsed_bare.basic.is_some());
         let bare_eval = evaluate_ocsp_response(bare_basic_der, Some(&nonce)).unwrap();
         assert_eq!(bare_eval.result, expected_res);
 
         let rewrapped = ensure_full_ocsp_response_der(bare_basic_der).unwrap();
-        assert_eq!(rewrapped, bytes, "re-wrapped BasicOCSPResponse must match full OCSPResponse byte-for-byte");
+        assert_eq!(
+            rewrapped, bytes,
+            "re-wrapped BasicOCSPResponse must match full OCSPResponse byte-for-byte"
+        );
     }
 
     // Verify our CertID builder matches the exact issuerNameHash & issuerKeyHash inside the real OCSP fixtures!
@@ -674,11 +695,12 @@ async fn ocsp_parses_all_four_fixtures_bare_and_full_and_builds_matching_cert_id
     let ceo_2015_serial = hex::decode("3A90343E720594C55204B19CB9A402422EF0E622").unwrap();
     let built_cid_der =
         build_ocsp_cert_id_der(&ceo_2015_serial, &nca_2015, OcspHashAlg::Sha256).unwrap();
-    let parsed_2015 =
-        parse_ocsp_response(&load_resource_bytes("ocsp/ocsp_response_ceo_2015_revoked.bin"))
-            .unwrap()
-            .basic
-            .unwrap();
+    let parsed_2015 = parse_ocsp_response(&load_resource_bytes(
+        "ocsp/ocsp_response_ceo_2015_revoked.bin",
+    ))
+    .unwrap()
+    .basic
+    .unwrap();
     let expected_cid = &parsed_2015.responses[0].cert_id;
 
     let cid_seq = read_single_tlv(&built_cid_der, true).unwrap();
@@ -762,17 +784,17 @@ async fn tsp_parses_and_verifies_real_tsp_fixtures_cades_tokens_and_retries() {
     assert_eq!(parsed_tok.info.tsp_hash_algorithm.as_deref(), Some("SHA1"));
     assert_eq!(parsed_tok.tsa_certs.len(), 1);
     assert_eq!(
-        parsed_tok.tsa_certs[0]
-            .subject
-            .common_name
-            .as_deref(),
+        parsed_tok.tsa_certs[0].subject.common_name.as_deref(),
         Some("СЕРВИС МЕТКИ ВРЕМЕНИ")
     );
 
     // 2. Verify imprint + TSA cert ESS hash + EKU + validity at genTime
     let http = Arc::new(MockHttpClient::default());
     let tsp_url = "http://tsp.test/";
-    let tsp_svc = TspService::new(TspServiceConfig::new(Some(tsp_url.to_owned()), 3), http.clone());
+    let tsp_svc = TspService::new(
+        TspServiceConfig::new(Some(tsp_url.to_owned()), 3),
+        http.clone(),
+    );
 
     assert!(tsp_svc.info(&token_bytes).is_some());
     assert!(tsp_svc.verify(&parsed_tok, &sample_data));
@@ -807,7 +829,12 @@ async fn tsp_parses_and_verifies_real_tsp_fixtures_cades_tokens_and_retries() {
     http.push_post(tsp_url, Ok((500, Vec::new())));
     http.push_post(tsp_url, Ok((200, resp_bytes)));
     let created = tsp_svc
-        .create_with_nonce(&sample_data, "1.3.14.3.2.26", "1.2.398.3.3.2.6.1", &nonce_bytes)
+        .create_with_nonce(
+            &sample_data,
+            "1.3.14.3.2.26",
+            "1.2.398.3.3.2.6.1",
+            &nonce_bytes,
+        )
         .await
         .expect("create TSP token after retry");
     assert_eq!(created.info.gen_time, fixed_dt("2022-09-18T13:20:14Z"));
@@ -829,7 +856,12 @@ async fn tsp_parses_and_verifies_real_tsp_fixtures_cades_tokens_and_retries() {
     let no_url_svc = TspService::new(TspServiceConfig::new(None, 2), http.clone());
     assert!(
         no_url_svc
-            .create_with_nonce(&sample_data, "1.3.14.3.2.26", "1.2.398.3.3.2.6.1", &nonce_bytes)
+            .create_with_nonce(
+                &sample_data,
+                "1.3.14.3.2.26",
+                "1.2.398.3.3.2.6.1",
+                &nonce_bytes
+            )
             .await
             .is_err()
     );
@@ -840,7 +872,12 @@ async fn tsp_parses_and_verifies_real_tsp_fixtures_cades_tokens_and_retries() {
     http.push_post(tsp_url, Ok((500, Vec::new())));
     assert!(
         tsp_svc
-            .create_with_nonce(&sample_data, "1.3.14.3.2.26", "1.2.398.3.3.2.6.1", &nonce_bytes)
+            .create_with_nonce(
+                &sample_data,
+                "1.3.14.3.2.26",
+                "1.2.398.3.3.2.6.1",
+                &nonce_bytes
+            )
             .await
             .is_err()
     );
@@ -943,7 +980,10 @@ fn ades_verifier_detect_level_and_grade_all_scenarios() {
         RevocationOutcome::Good,
     );
     assert_eq!(r2.status, AdesValidationStatus::INVALID);
-    assert_eq!(r2.sub_indication, Some(AdesSubIndication::SIG_CRYPTO_FAILURE));
+    assert_eq!(
+        r2.sub_indication,
+        Some(AdesSubIndication::SIG_CRYPTO_FAILURE)
+    );
 
     // Row 3: ESS cert hash mismatch -> INVALID / CERT_HASH_MISMATCH
     let r3 = ades.grade(
@@ -957,7 +997,10 @@ fn ades_verifier_detect_level_and_grade_all_scenarios() {
         RevocationOutcome::Good,
     );
     assert_eq!(r3.status, AdesValidationStatus::INVALID);
-    assert_eq!(r3.sub_indication, Some(AdesSubIndication::CERT_HASH_MISMATCH));
+    assert_eq!(
+        r3.sub_indication,
+        Some(AdesSubIndication::CERT_HASH_MISMATCH)
+    );
 
     // Row 4: timestamp present but invalid -> INDETERMINATE / TIMESTAMP_INVALID
     let r4 = ades.grade(
@@ -971,7 +1014,10 @@ fn ades_verifier_detect_level_and_grade_all_scenarios() {
         RevocationOutcome::Good,
     );
     assert_eq!(r4.status, AdesValidationStatus::INDETERMINATE);
-    assert_eq!(r4.sub_indication, Some(AdesSubIndication::TIMESTAMP_INVALID));
+    assert_eq!(
+        r4.sub_indication,
+        Some(AdesSubIndication::TIMESTAMP_INVALID)
+    );
 
     // Row 5: cert outside validity period at bestSignatureTime -> INDETERMINATE / OUT_OF_BOUNDS_NO_POE
     let r5 = ades.grade(
@@ -1117,8 +1163,7 @@ fn ades_verifier_check_revocation_embedded_and_online_poe_scenarios() {
     let nca_2015_ca = parse_cert_b64(NCA_2015_CERT_B64);
     let mut ceo_2015_cert = nca_2015_ca.clone();
     ceo_2015_cert.issuer_dn_der = nca_2015_ca.subject_dn_der.clone();
-    ceo_2015_cert.serial_bytes =
-        hex::decode("3A90343E720594C55204B19CB9A402422EF0E622").unwrap();
+    ceo_2015_cert.serial_bytes = hex::decode("3A90343E720594C55204B19CB9A402422EF0E622").unwrap();
     let val_ceo_2015 = ValidatedCertificate::from_cert(ceo_2015_cert);
 
     let embedded_rev_ocsp = EmbeddedRevocation {
@@ -1199,8 +1244,14 @@ fn ades_verifier_check_revocation_embedded_and_online_poe_scenarios() {
     let tsp_tok = parse_tsp_token(&load_resource_bytes("tsp/tsp_token.bin")).unwrap();
     let verified_ok = ades.verified_timestamp(Some(&tsp_tok), &[0xCA, 0xFE, 0xBA, 0xBE]);
     assert!(verified_ok.is_some());
-    assert!(ades.verified_timestamp(Some(&tsp_tok), &[1, 2, 3]).is_none());
-    assert!(ades.verified_timestamp(None, &[0xCA, 0xFE, 0xBA, 0xBE]).is_none());
+    assert!(
+        ades.verified_timestamp(Some(&tsp_tok), &[1, 2, 3])
+            .is_none()
+    );
+    assert!(
+        ades.verified_timestamp(None, &[0xCA, 0xFE, 0xBA, 0xBE])
+            .is_none()
+    );
     assert_eq!(
         ades.best_signature_time(verified_ok.as_ref(), early),
         fixed_dt("2022-09-18T13:20:14Z")
@@ -1272,7 +1323,11 @@ async fn certificate_service_lt_collection_x509_info_and_sba_sign_verify() {
         .collect_ades_validation_data(&leaf_rsa, std::slice::from_ref(&rsa_ca))
         .await
         .expect("LT data with fallback CRL");
-    assert_eq!(lt_with_crl.certificates.len(), 2, "extra_certs deduped against chain");
+    assert_eq!(
+        lt_with_crl.certificates.len(),
+        2,
+        "extra_certs deduped against chain"
+    );
     assert!(lt_with_crl.ocsps_der.is_empty());
     assert_eq!(lt_with_crl.crls_der.len(), 1);
 
@@ -1455,7 +1510,10 @@ async fn certificate_service_lt_collection_x509_info_and_sba_sign_verify() {
         reference_uri: None,
     };
     assert_eq!(
-        sba_svc.sba_sign(&bad_signer, "x").unwrap_err().status_code(),
+        sba_svc
+            .sba_sign(&bad_signer, "x")
+            .unwrap_err()
+            .status_code(),
         500
     );
 }
@@ -1493,21 +1551,20 @@ fn bounded_http_readers_and_sha1_url_map_match_java_util() {
     // Uppercase SHA-1 hex + url_map parity
     let h = sha1_hex_upper("http://crl.pki.gov.kz/nca_rsa_2022.crl");
     assert_eq!(h.len(), 40);
-    assert!(h.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_lowercase()));
+    assert!(
+        h.chars()
+            .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_lowercase())
+    );
 
     let map = url_map("http://a.test/1.crl   http://b.test/2.crl not-a-url");
     assert_eq!(map.len(), 2);
 
     // Fractional GeneralizedTime parsing sanity check
     let frac_tlv = encode_tlv(TAG_GENERALIZED_TIME, b"20260902110000.250Z");
-    let parsed_frac = ncanode_pki::asn1::parse_asn1_time(
-        read_single_tlv(&frac_tlv, true).unwrap(),
-    )
-    .unwrap();
+    let parsed_frac =
+        ncanode_pki::asn1::parse_asn1_time(read_single_tlv(&frac_tlv, true).unwrap()).unwrap();
     assert_eq!(
         parsed_frac,
-        Utc.with_ymd_and_hms(2026, 9, 2, 11, 0, 0)
-            .unwrap()
-            + chrono::Duration::milliseconds(250)
+        Utc.with_ymd_and_hms(2026, 9, 2, 11, 0, 0).unwrap() + chrono::Duration::milliseconds(250)
     );
 }

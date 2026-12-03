@@ -26,7 +26,11 @@ async fn main() {
         BenchCase::get("GET /", "/"),
         BenchCase::get("GET /actuator/health", "/actuator/health"),
         BenchCase::get("GET /v3/api-docs", "/v3/api-docs"),
-        BenchCase::post_json("POST /x509/info (empty)", "/x509/info", json!({ "certs": [] })),
+        BenchCase::post_json(
+            "POST /x509/info (empty)",
+            "/x509/info",
+            json!({ "certs": [] }),
+        ),
         BenchCase::post_json(
             "POST /x509/verify (invalid cert)",
             "/x509/verify",
@@ -43,10 +47,9 @@ async fn main() {
         if let Some(ref baseline) = baseline_url {
             println!("## Parity Check (`{baseline}` vs `{target}`)\n");
             let ignored = BTreeSet::new();
-            for case in
-                cases
-                    .iter()
-                    .filter(|c| c.body_json.is_some() || c.path == "/actuator/health")
+            for case in cases
+                .iter()
+                .filter(|c| c.body_json.is_some() || c.path == "/actuator/health")
             {
                 let exp_url = format!("{}{}", baseline.trim_end_matches('/'), case.path);
                 let act_url = format!("{}{}", target.trim_end_matches('/'), case.path);
@@ -63,8 +66,7 @@ async fn main() {
                 if let (Ok(exp_resp), Ok(act_resp)) = (
                     send_raw_http(&exp_url, &case.method, hdrs, &body).await,
                     send_raw_http(&act_url, &case.method, hdrs, &body).await,
-                ) && let (Ok(ej), Ok(aj)) =
-                    (exp_resp.json::<Value>(), act_resp.json::<Value>())
+                ) && let (Ok(ej), Ok(aj)) = (exp_resp.json::<Value>(), act_resp.json::<Value>())
                 {
                     let report =
                         compare_json_parity(exp_resp.status, &ej, act_resp.status, &aj, &ignored);
@@ -94,7 +96,5 @@ async fn main() {
 }
 
 fn parse_flag(args: &[String], flag: &str) -> Option<String> {
-    args.windows(2)
-        .find(|w| w[0] == flag)
-        .map(|w| w[1].clone())
+    args.windows(2).find(|w| w[0] == flag).map(|w| w[1].clone())
 }
