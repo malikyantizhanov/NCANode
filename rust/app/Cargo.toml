@@ -1,0 +1,32 @@
+[package]
+name = "ncanode-rs"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "ncanode_rs"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ncanode-rs"
+path = "src/main.rs"
+
+[[bin]]
+name = "ncanode-bench"
+path = "src/ncanode_bench.rs"
+
+[dependencies]
+ncanode-types.workspace = true
+ncanode-kalkan.workspace = true
+ncanode-pki.workspace = true
+ncanode-cms.workspace = true
+ncanode-xml.workspace = true
+ncanode-jose.workspace = true
+ncanode-pdf.workspace = true
+axum.workspace = true
+tokio.workspace = true
+tower-http.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

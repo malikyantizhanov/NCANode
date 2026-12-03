@@ -1,0 +1,30 @@
+[package]
+name = "ncanode-pdf"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ncanode-types.workspace = true
+ncanode-kalkan.workspace = true
+ncanode-pki.workspace = true
+ncanode-cms.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+base64.workspace = true
+hex.workspace = true
+chrono.workspace = true
+lopdf.workspace = true
+flate2.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+md-5.workspace = true
+streebog.workspace = true
+num-bigint.workspace = true
+num-traits.workspace = true
+num-integer.workspace = true
+rsa.workspace = true
+p256 = { workspace = true, features = ["pkcs8"] }
+p384 = { workspace = true, features = ["pkcs8"] }
+
+[dev-dependencies]
+rand.workspace = true

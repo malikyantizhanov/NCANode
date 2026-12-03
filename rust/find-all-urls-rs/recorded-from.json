@@ -1,0 +1,15 @@
+{
+  "unit": "src/main/java/kz/ncanode/util/Util.java",
+  "files": 1,
+  "fingerprint": "daf54dd10767c73b",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 230,
+  "cases_hash": "2d16ee3c94cbc664",
+  "generated": 230,
+  "dropped": 0,
+  "inapplicable": 0
+}
