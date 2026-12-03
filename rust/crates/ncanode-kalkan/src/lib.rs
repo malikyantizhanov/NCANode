@@ -1,9 +1,21 @@
 //! Pure-Rust Kazakhstan PKI & Kalkan crypto engine (GOST 34.310-2004, GOST 34.311-95,
 //! GOST R 34.10-2015 256/512, Streebog 256/512, RSA, ECDSA, KZ PKCS#12, and X.509).
 
+pub mod asn1;
+pub mod digest;
+pub mod gost28147;
+pub mod gost3410;
+pub mod oid;
+pub mod pkcs12;
+pub mod sign;
+pub mod x509;
+
+#[cfg(test)]
+mod tests;
+
 use chrono::{DateTime, Utc};
 use ncanode_types::{
-    AppError, CertificateInfo, CertificateKeyUsage, CertificateKeyUser, CertificateRevocationStatus,
+    CertificateInfo, CertificateKeyUsage, CertificateKeyUser, CertificateRevocationStatus,
     CertificateSubject,
 };
 
@@ -103,47 +115,18 @@ pub struct Pkcs12KeyEntry {
     pub chain: Vec<ParsedCert>,
 }
 
-pub fn digest(_alg: DigestAlg, _data: &[u8]) -> Result<Vec<u8>, AppError> {
-    Err(AppError::server("ncanode-kalkan::digest pending implementation"))
-}
-
-pub fn digest_by_oid(_oid_or_name: &str, _data: &[u8]) -> Result<Vec<u8>, AppError> {
-    Err(AppError::server("ncanode-kalkan::digest_by_oid pending implementation"))
-}
-
-pub fn parse_x509_der(_der: &[u8]) -> Result<ParsedCert, AppError> {
-    Err(AppError::client("ncanode-kalkan::parse_x509_der pending implementation"))
-}
-
-pub fn parse_x509_pem_or_der(_bytes: &[u8]) -> Result<ParsedCert, AppError> {
-    Err(AppError::client("ncanode-kalkan::parse_x509_pem_or_der pending implementation"))
-}
-
-pub fn verify_cert_signature(_cert: &ParsedCert, _issuer: &ParsedCert) -> Result<bool, AppError> {
-    Err(AppError::server("ncanode-kalkan::verify_cert_signature pending implementation"))
-}
-
-pub fn sign_data(_key: &PrivateKeyMaterial, _data: &[u8]) -> Result<Vec<u8>, AppError> {
-    Err(AppError::server("ncanode-kalkan::sign_data pending implementation"))
-}
-
-pub fn verify_data(
-    _spki_der: &[u8],
-    _sign_alg_oid: &str,
-    _data: &[u8],
-    _signature: &[u8],
-) -> Result<bool, AppError> {
-    Err(AppError::server("ncanode-kalkan::verify_data pending implementation"))
-}
-
-pub fn list_pkcs12_aliases(_p12_base64: &str, _password: &str) -> Result<Vec<String>, AppError> {
-    Err(AppError::key("ncanode-kalkan::list_pkcs12_aliases pending implementation"))
-}
-
-pub fn read_pkcs12(
-    _p12_base64: &str,
-    _alias: Option<&str>,
-    _password: &str,
-) -> Result<Pkcs12KeyEntry, AppError> {
-    Err(AppError::key("ncanode-kalkan::read_pkcs12 pending implementation"))
-}
+pub use digest::{Gost3411_95, digest, digest_by_oid};
+pub use oid::*;
+pub use pkcs12::{
+    Pkcs12Entry, list_aliases, list_pkcs12_aliases, list_pkcs12_aliases_bytes, read_pkcs12,
+    read_pkcs12_bytes, read_signers,
+};
+pub use sign::{
+    ecdsa_der_to_p1363, ecdsa_p1363_to_der, parse_pkcs8_private_key, sign_data, sign_data_with_alg,
+    sign_digest, sign_digest_with_alg, sign_jose, verify_cert_signature, verify_data,
+    verify_digest, verify_digest_by_oid, verify_jose,
+};
+pub use x509::{
+    parse_certificate_subject_from_dn, parse_x500_name_der, parse_x509_base64, parse_x509_der,
+    parse_x509_pem_or_der,
+};
