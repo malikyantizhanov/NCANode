@@ -1015,11 +1015,19 @@ dependencies = [
  "chrono",
  "der",
  "hex",
+ "md-5",
  "ncanode-kalkan",
  "ncanode-pki",
  "ncanode-types",
+ "p256",
+ "p384",
+ "p521",
+ "rsa",
+ "serde",
+ "serde_json",
  "sha1",
  "sha2",
+ "streebog",
 ]
 
 [[package]]
