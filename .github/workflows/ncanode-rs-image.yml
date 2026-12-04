@@ -5,7 +5,7 @@ name: ncanode-rs image
 on:
   push:
     branches: [master]
-    paths: ['rust/**', '.github/workflows/ncanode-rs-image.yml']
+    paths: ['rust/**', 'openapi.yml', 'src/main/resources/home.html', '.github/workflows/ncanode-rs-image.yml']
   workflow_dispatch:
 
 permissions:
@@ -39,7 +39,8 @@ jobs:
 
       - uses: docker/build-push-action@v6
         with:
-          context: rust
+          context: .
+          file: rust/Dockerfile
           platforms: linux/amd64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
